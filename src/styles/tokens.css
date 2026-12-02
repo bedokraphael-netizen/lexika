@@ -1,10 +1,16 @@
-@import '@fontsource-variable/inter/index.css';
-@import '@fontsource-variable/archivo/wdth.css';
+@import '@fontsource-variable/nunito/index.css';
+@import '@fontsource-variable/nunito/wght-italic.css';
+@import '@fontsource-variable/fredoka/wdth.css';
+@import '@fontsource/lilita-one/index.css';
 
 :root {
   color-scheme: dark;
-  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-card: 'Archivo Variable', 'Inter Variable', system-ui, sans-serif;
+  /* Nunito: rounded and friendly yet very legible — all UI and card body text.
+     Fredoka: soft, bold, collectible-game feel — card names and numbers.
+     Lilita One: chunky display face — logos, screen titles, booster names, rarity calls. */
+  --font-ui: 'Nunito Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-card: 'Fredoka Variable', 'Nunito Variable', system-ui, sans-serif;
+  --font-display: 'Lilita One', 'Fredoka Variable', system-ui, sans-serif;
 
   --bg-0: #070914;
   --bg-1: #0d1226;

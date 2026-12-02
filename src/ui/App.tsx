@@ -4,6 +4,8 @@ import { tickMarket } from '../state/market';
 import { fillPools } from '../wiki/pools';
 import { ensureCards, getCard } from '../wiki/cache';
 import { Icon } from './components/Icon';
+import { Galaxy } from './components/Galaxy';
+import { Logo } from './components/Logo';
 import { scrollRoot } from './components/VirtualGrid';
 import { go, openSheet, sheets, tab, type Tab } from './router';
 import { Boosters } from './screens/Boosters';
@@ -48,9 +50,9 @@ export function App() {
   const stack = sheets.value;
   return (
     <div class="app">
-      <div class="ambient" aria-hidden="true" />
+      <Galaxy />
       <header class="header glass">
-        <span class="brand">LEXIKA</span>
+        <Logo />
         <span class="spacer" />
         <span class="pill" aria-label={`${s.coins} WikiPièces`}><span class="coin" />{s.coins.toLocaleString('fr-FR')}</span>
         <button class="icon-btn" onClick={() => openSheet({ kind: 'notes' })} aria-label={`Notifications${unread.value ? `, ${unread.value} non lues` : ''}`}>

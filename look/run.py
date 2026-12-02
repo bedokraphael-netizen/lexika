@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     if 'boosters' in steps: shot('1-boosters')
     for st in steps:
         if st.startswith('pick:'):
-            p.click(f'.pack-chips button:has-text("{st[5:]}")'); p.wait_for_timeout(2500); shot('1-pick')
+            p.click(f'.pack-chips button:has-text("{st[5:]}")'); p.wait_for_timeout(2600); shot('1-pick-' + st[5:5+5])
     if 'open' in steps:
         p.click('.open-cta'); p.wait_for_timeout(900); shot('2-open')
         # drag across the top of the pack

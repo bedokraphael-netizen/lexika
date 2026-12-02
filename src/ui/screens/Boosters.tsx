@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PulledCard } from '../../domain/types';
 import { PACKS, RESERVE_MAX, canOpen, isAdmin, openPack, reserveState, save, toast, OpenError, missionsDone } from '../../state/store';
 import { getCard } from '../../wiki/cache';
-import { fillPools, fillTheme, peek, peekTheme, poolTotal, themeTotal } from '../../wiki/pools';
+import { fillPools, fillTheme, packPhotos, poolTotal, themeTotal } from '../../wiki/pools';
 import { thumb } from '../../wiki/api';
 import type { BoosterStage } from '../opening/Booster3D';
 import { Reveal } from '../opening/Reveal';
@@ -11,7 +11,18 @@ import { openSheet } from '../router';
 
 type Phase = 'idle' | 'loading' | 'open' | 'emerge' | 'reveal';
 const FEATURE: Record<string, 2 | 3 | 5> = { classique: 2, rare: 3, dore: 5 };
-const painted = new Set<string>();
+/** Pack pictures seen before are remembered, so the boosters are illustrated instantly next time. */
+const ART_KEY = 'lexika:art';
+const artCache: Record<string, string[]> = (() => { try { return JSON.parse(localStorage.getItem(ART_KEY) ?? '{}'); } catch { return {}; } })();
+function rememberArt(kind: string, urls: string[]) {
+  artCache[kind] = [...urls, ...(artCache[kind] ?? []).filter((u) => !urls.includes(u))].slice(0, 12);
+  try { localStorage.setItem(ART_KEY, JSON.stringify(artCache)); } catch { /* ignore */ }
+}
+function fontsReady() {
+  const f = document.fonts;
+  if (!f?.load) return Promise.resolve();
+  return Promise.race([Promise.all([f.load('100px "Lilita One"'), f.load('900 40px "Nunito Variable"')]).then(() => {}), new Promise<void>((r) => setTimeout(r, 1500))]);
+}
 let sharedStage: BoosterStage | null = null;
 function webglAvailable() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -40,13 +51,14 @@ export function Boosters() {
     if (!gl.current || !host.current) return;
     let alive = true;
     // three.js is its own chunk: the rest of the app is usable while it downloads
-    void import('../opening/Booster3D').then(({ BoosterStage }) => {
+    void Promise.all([import('../opening/Booster3D'), fontsReady()]).then(([{ BoosterStage }]) => {
       if (!alive || !host.current) return;
       try { sharedStage ??= new BoosterStage(); } catch { gl.current = false; setNow(Date.now()); return; }
       const st = (stageRef.current = sharedStage);
       st.mount(host.current);
       st.setMode('idle');
       st.setPack(PACKS[idxRef.current]);
+      for (const p of PACKS) { const urls = artCache[p.kind]; if (urls?.length) st.setPhotos(p, [...urls].sort(() => Math.random() - 0.5)); }
       setReady(true);
     }).catch(() => { gl.current = false; setNow(Date.now()); });
     return () => { alive = false; stageRef.current?.unmount(); stageRef.current = null; };
@@ -62,25 +74,26 @@ export function Boosters() {
     }); // replaced on each render so the handlers always see fresh state
   });
 
-  // print a real article picture on each pack: a famous one from its own theme
+  // feature real pictures of each pack's own theme; they rotate on the pack every few seconds
   useEffect(() => {
     let alive = true;
-    const paint = (kinds: string[]) => {
+    const paint = (p: (typeof PACKS)[number]) => {
       const st = stageRef.current; if (!st || !alive) return;
-      for (const p of PACKS) {
-        if (!kinds.includes(p.kind) || painted.has(p.kind)) continue;
-        const c = p.theme ? peekTheme(p.theme) : peek(FEATURE[p.kind] ?? 2);
-        if (c) { painted.add(p.kind); st.setPhoto(p, thumb(c.image, 500)); }
-      }
+      const urls = packPhotos(p.theme, FEATURE[p.kind] ?? 2, 6).map((c) => thumb(c.image, 500));
+      if (!urls.length) return;
+      st.setPhotos(p, urls);
+      rememberArt(p.kind, urls);
     };
-    void fillPools().then(() => paint(PACKS.filter((p) => !p.theme).map((p) => p.kind)));
+    void fillPools().then(() => PACKS.filter((p) => !p.theme).forEach(paint));
     // the selected theme and its neighbours are fetched ahead, so swiping never waits
     for (const d of [0, 1, -1]) {
       const p = PACKS[(idx + d + PACKS.length) % PACKS.length];
-      if (p.theme) void fillTheme(p.theme).then(() => paint([p.kind]));
+      if (p.theme) void fillTheme(p.theme).then(() => paint(p));
     }
     return () => { alive = false; };
   }, [ready, idx]);
+
+  useEffect(() => { document.getElementById(`pk-${PACKS[idx].kind}`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, []);
 
   useEffect(() => {
     if (res.nextIn <= 0) return;
@@ -116,9 +129,16 @@ export function Boosters() {
     try { got = openPack(def.kind); }
     catch (e) { toast(e instanceof OpenError ? e.message : 'Ouverture impossible'); stageRef.current?.setMode('idle'); setPhase('idle'); return; }
     // warm the image cache while the cards rise out of the pack
-    for (const p of got) { const c = getCard(p.id); if (c?.image) { const im = new Image(); im.src = thumb(c.image, 500 * Math.min(2, devicePixelRatio || 1)); } }
+    // download and decode every picture while the cards rise out of the pack, so each one is
+    // ready (no pop-in, no decode hitch) when it is turned over
+    const decoded = Promise.all(got.map((p) => {
+      const c = getCard(p.id); if (!c?.image) return null;
+      const im = new Image(); im.src = thumb(c.image, 380 * 0.9 * Math.min(2, devicePixelRatio || 1));
+      return im.decode().catch(() => {});
+    }));
     setPulled(got);
     if (stageRef.current) { setPhase('emerge'); await new Promise((r) => setTimeout(r, 450)); await stageRef.current.emerge(); }
+    await Promise.race([decoded, new Promise((r) => setTimeout(r, 1200))]);
     setPhase('reveal');
   }
 

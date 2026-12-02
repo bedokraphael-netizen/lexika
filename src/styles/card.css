@@ -18,7 +18,7 @@
 .card-flip {
   position: absolute; inset: 0;
   transform-style: preserve-3d;
-  transition: transform 760ms var(--ease-out);
+  transition: transform 640ms cubic-bezier(.3,1.25,.45,1);
 }
 .card.flipped .card-flip { transform: rotateY(180deg); }
 .card-tilt {
@@ -81,15 +81,15 @@
 }
 .c-title {
   flex: 1; min-width: 0;
-  font-size: 6.1cqw; font-weight: 800; font-stretch: 88%;
-  letter-spacing: -0.02em; line-height: 1.05;
+  font-size: 6.2cqw; font-weight: 600; font-stretch: 92%;
+  letter-spacing: -0.01em; line-height: 1.05;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.c-title.long { font-size: 5cqw; font-stretch: 80%; }
-.c-title.xlong { font-size: 4.2cqw; font-stretch: 75%; }
-.c-views { flex: none; display: flex; align-items: baseline; gap: 0.8cqw; font-weight: 800; font-stretch: 90%; }
-.c-views small { font-size: 2.5cqw; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-c2); }
-.c-views b { font-size: 5.4cqw; letter-spacing: -0.02em; }
+.c-title.long { font-size: 5.2cqw; font-stretch: 82%; }
+.c-title.xlong { font-size: 4.4cqw; font-stretch: 75%; }
+.c-views { flex: none; display: flex; align-items: baseline; gap: 0.8cqw; font-weight: 600; }
+.c-views small { font-family: var(--font-ui); font-size: 2.4cqw; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-c2); }
+.c-views b { font-size: 5.6cqw; font-weight: 600; letter-spacing: -0.01em; }
 .c-views .shiny-star { font-size: 4.2cqw; color: #ffb800; filter: drop-shadow(0 0 0.8cqw rgba(255, 190, 0, 0.8)); }
 
 /* ---------- art window ---------- */
@@ -111,7 +111,7 @@
   margin: 2cqw 6cqw 0;
   padding: 0.7cqw 2.4cqw;
   border-radius: 99px;
-  font-size: 2.85cqw; font-weight: 600; font-style: italic; font-stretch: 92%;
+  font-family: var(--font-ui); font-size: 2.85cqw; font-weight: 700; font-style: italic;
   text-align: center; line-height: 1.25;
   color: var(--ink-c2);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55) 18%, rgba(255, 255, 255, 0.55) 82%, transparent);
@@ -125,7 +125,7 @@
   flex: 1; min-height: 0;
   margin: 1.8cqw 3.6cqw 0;
   font-family: var(--font-ui);
-  font-size: 3.45cqw; line-height: 1.36; font-weight: 450;
+  font-size: 3.5cqw; line-height: 1.34; font-weight: 600;
   color: var(--ink-c);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5;
   overflow: hidden;
@@ -141,8 +141,8 @@
   border-top: 0.3cqw solid color-mix(in srgb, var(--acc) 35%, transparent);
 }
 .c-stats > div { display: flex; flex-direction: column; align-items: center; gap: 0.2cqw; }
-.c-stats small { font-size: 2.2cqw; font-weight: 700; letter-spacing: 0.12em; color: var(--ink-c2); }
-.c-stats b { font-size: 4.6cqw; font-weight: 800; font-stretch: 90%; line-height: 1; }
+.c-stats small { font-family: var(--font-ui); font-size: 2.2cqw; font-weight: 900; letter-spacing: 0.12em; color: var(--ink-c2); }
+.c-stats b { font-size: 4.8cqw; font-weight: 600; line-height: 1; }
 
 /* ---------- footer ---------- */
 .c-foot {
@@ -150,7 +150,7 @@
   display: flex; align-items: center; justify-content: space-between; gap: 2cqw;
   padding: 0.6cqw 3cqw 2cqw;
   font-family: var(--font-ui);
-  font-size: 2.25cqw; font-weight: 600; color: var(--ink-c2);
+  font-size: 2.25cqw; font-weight: 700; color: var(--ink-c2);
   white-space: nowrap;
 }
 .c-sym { display: inline-flex; gap: 0.5cqw; align-items: center; color: var(--acc); font-weight: 800; letter-spacing: 0.04em; }
@@ -287,13 +287,13 @@
 .card.thumb .back .bk-sheen { opacity: 0.4; }
 
 /* ---------- rarity glow when a card is presented ---------- */
-.card.glow::before {
-  content: ''; position: absolute; inset: -6%; border-radius: 8cqw; z-index: -1;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 80%, transparent), transparent);
-  filter: blur(6cqw); opacity: 0.85;
+.card.glow::before { /* soft halo: a pre-blurred gradient, animated on opacity/transform only */
+  content: ''; position: absolute; inset: -18%; z-index: -1; pointer-events: none; will-change: opacity, transform;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 75%, transparent) 0%, color-mix(in srgb, var(--rc) 30%, transparent) 55%, transparent 100%);
+  opacity: 0.9;
   animation: glow-breathe 3.2s ease-in-out infinite;
 }
-@keyframes glow-breathe { 50% { opacity: 0.55; transform: scale(0.97); } }
+@keyframes glow-breathe { 50% { opacity: 0.6; transform: scale(0.96); } }
 
 /* ---------- loading skeleton ---------- */
 .card.skeleton .inner { background: linear-gradient(110deg, #20253d 30%, #2b3150 50%, #20253d 70%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }

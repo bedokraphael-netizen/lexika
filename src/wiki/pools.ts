@@ -148,3 +148,16 @@ export function peekTheme(id: string): CardData | null {
 
 /** Test hook. */
 export function __seedTheme(id: string, cards: CardData[]) { add(cards, themePool(id)); }
+
+/** Pictures to feature on a pack: the best-known articles of its pool, varied on every call. */
+export function packPhotos(theme: string | undefined, minRarity: Rarity, n = 6): CardData[] {
+  const src = theme ? themePool(theme) : pools;
+  const out: CardData[] = [];
+  for (let t = 5; t >= 0 && out.length < n; t--) {
+    if (!theme && t < minRarity && out.length >= 2) break;
+    const ok = src[t].filter((c) => c.imageW >= 300 && c.imageH >= 200);
+    for (let i = ok.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [ok[i], ok[j]] = [ok[j], ok[i]]; }
+    out.push(...ok.slice(0, n - out.length));
+  }
+  return out;
+}

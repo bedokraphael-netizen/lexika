@@ -64,10 +64,10 @@ export const CardBack = memo(function CardBack() {
         <polygon points={STAR_BIG} fill="url(#bk-metal)" opacity=".95" />
         <polygon points={STAR_SMALL} fill="#1b2a8f" stroke="#e6ecff" stroke-width="3" />
         <circle cx="315" cy="400" r="54" fill="url(#bk-core)" stroke="#fff6d8" stroke-width="5" />
-        <text x="315" y="424" text-anchor="middle" font-family="Archivo Variable, Inter Variable, sans-serif" font-weight="900" font-size="72" fill="#2a1a04">L</text>
-        <text x="315" y="690" text-anchor="middle" font-family="Archivo Variable, Inter Variable, sans-serif" font-weight="900" font-size="78"
-          letter-spacing="10" fill="url(#bk-word)" stroke="#0b1240" stroke-width="3" paint-order="stroke" style="font-stretch:112%">LEXIKA</text>
-        <text x="315" y="735" text-anchor="middle" font-family="Inter Variable, sans-serif" font-weight="700" font-size="19" letter-spacing="6" fill="#c9d4ff" fill-opacity=".85">CARTES ENCYCLOPÉDIQUES</text>
+        <text x="315" y="424" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="74" fill="#2a1a04">L</text>
+        <text x="315" y="690" text-anchor="middle" font-family="Lilita One, sans-serif" font-size="92"
+          letter-spacing="8" fill="url(#bk-word)" stroke="#0b1240" stroke-width="5" paint-order="stroke">LEXIKA</text>
+        <text x="315" y="735" text-anchor="middle" font-family="Nunito Variable, sans-serif" font-weight="900" font-size="19" letter-spacing="6" fill="#c9d4ff" fill-opacity=".85">CARTES ENCYCLOPÉDIQUES</text>
         {[[70, 80], [560, 80], [70, 800], [560, 800]].map(([x, y]) => <polygon points={star(x, y, 22, 11, 5)} fill="url(#bk-metal)" opacity=".85" />)}
       </svg>
       <div class="bk-frame" />
