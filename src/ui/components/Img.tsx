@@ -25,12 +25,20 @@ export function Img({ src, w, h, alt, width, eager, frameAspect = 1.46 }: Props)
   const [visible, setVisible] = useState(!!eager);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+  const shown = useRef(src);
 
   useEffect(() => {
     if (visible || !ref.current) return;
     return observe(ref.current, () => setVisible(true));
   }, [visible]);
-  useEffect(() => { setLoaded(false); setFailed(false); }, [src]);
+  // a new picture for the same slot: hide until it has loaded. (Never reset on mount: a picture
+  // already in the browser cache fires `load` before effects run, and would stay invisible.)
+  if (shown.current !== src) { shown.current = src; if (loaded) setLoaded(false); if (failed) setFailed(false); }
+  useEffect(() => {
+    const im = imgRef.current;
+    if (im && im.complete && im.naturalWidth > 0 && !loaded) setLoaded(true);
+  });
 
   const dpr = typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1;
   const ratio = w && h ? w / h : frameAspect;
@@ -42,7 +50,7 @@ export function Img({ src, w, h, alt, width, eager, frameAspect = 1.46 }: Props)
     <div ref={ref} class={`img ${loaded ? 'is-loaded' : ''} ${fill ? 'fill' : 'contain'}`}>
       {visible && src && !failed && !fill && <img class="img-back" src={back} alt="" aria-hidden="true" decoding="async" />}
       {visible && src && !failed && (
-        <img class="img-main" src={main} alt={alt} decoding="async" loading={eager ? 'eager' : 'lazy'}
+        <img ref={imgRef} class="img-main" src={main} alt={alt} decoding="async" loading={eager ? 'eager' : 'lazy'}
           onLoad={() => setLoaded(true)} onError={() => setFailed(true)} draggable={false} />
       )}
       {(!src || failed) && <div class="img-empty" aria-hidden="true"><span>W</span></div>}

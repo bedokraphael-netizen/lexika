@@ -95,6 +95,18 @@ export async function randomCards(opts?: FetchOptions): Promise<CardData[]> {
   return pages.map((p) => pageToCard(p)).filter((c): c is CardData => !!c);
 }
 
+/**
+ * Articles of one portal, with full card data. 'random' gives a fresh random sample;
+ * 'popular' walks the most linked-to articles from `offset` (mostly higher rarities).
+ */
+export async function portalCards(template: string, sort: 'random' | 'popular', offset = 0, opts?: FetchOptions): Promise<CardData[]> {
+  const pages = await queryPages({
+    ...CARD_PROPS, generator: 'search', gsrsearch: `hastemplate:"${template}"`, gsrnamespace: '0', gsrlimit: '20',
+    gsrsort: sort === 'random' ? 'random' : 'incoming_links_desc', ...(sort === 'popular' ? { gsroffset: String(offset) } : {}),
+  }, opts);
+  return pages.map((p) => pageToCard(p)).filter((c): c is CardData => !!c);
+}
+
 /** Full-text search across all French Wikipedia articles, light payload for instant results. */
 export async function searchArticles(q: string, opts?: FetchOptions): Promise<SearchHit[]> {
   const res = await fetchJSON<ApiResponse>(url({

@@ -298,3 +298,7 @@ html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-mo
 .fallback-pack::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,.35) 45%, transparent 60%); }
 .fallback-pack span { font-family: var(--font-card); font-weight: 900; font-size: 30px; letter-spacing: .08em; }
 .fallback-pack b { font-size: 22px; text-transform: uppercase; }
+
+.pack-chips { width: min(100%, 560px); margin: 12px auto 0; padding: 2px 8px 8px; scroll-snap-type: x proximity; -webkit-mask: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.pack-chips .chip { scroll-snap-align: center; }
+@media (min-width: 900px) { .pack-chips { flex-wrap: wrap; justify-content: center; -webkit-mask: none; mask: none; } }

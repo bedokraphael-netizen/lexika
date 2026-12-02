@@ -72,7 +72,7 @@ function compass(g: CanvasRenderingContext2D, cx: number, cy: number, long: numb
 
 function drawFront(g: CanvasRenderingContext2D, def: PackDef, photo: HTMLImageElement | null) {
   const { a, b, ink } = def.palette;
-  const r = rng(def.kind.length * 97 + 13);
+  const r = rng([...def.kind].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7));
   g.clearRect(0, 0, TX, TY);
   const bg = g.createLinearGradient(0, 0, TX * 0.3, TY); bg.addColorStop(0, a); bg.addColorStop(1, b); g.fillStyle = bg; g.fillRect(0, 0, TX, TY);
   // guilloché rings + rays behind the hero
@@ -131,7 +131,9 @@ function drawFront(g: CanvasRenderingContext2D, def: PackDef, photo: HTMLImageEl
   g.fillStyle = '#0b0f2e'; g.beginPath(); g.roundRect(-410, -66, 820, 132, 66); g.fill();
   g.strokeStyle = ink; g.lineWidth = 8; g.stroke();
   g.font = '900 34px Inter, system-ui, sans-serif'; g.fillStyle = ink; g.textBaseline = 'middle'; g.fillText('BOOSTER', 0, -26);
-  g.font = '900 78px "Archivo Variable", Inter, system-ui, sans-serif'; g.fillStyle = '#fff'; g.fillText(def.name.toUpperCase(), 0, 22);
+  let fs = 78;
+  do { g.font = `900 ${fs}px "Archivo Variable", Inter, system-ui, sans-serif`; fs -= 4; } while (g.measureText(def.name.toUpperCase()).width > 720 && fs > 30);
+  g.fillStyle = '#fff'; g.fillText(def.name.toUpperCase(), 0, 22);
   g.restore();
   g.font = '800 46px Inter, system-ui, sans-serif'; g.textBaseline = 'alphabetic';
   const pill = `${def.size} CARTES`; const tw = g.measureText(pill).width + 90;

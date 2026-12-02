@@ -2,7 +2,8 @@
 import { signal, computed } from '@preact/signals';
 import type { Auction, Note, OwnedCard, PackDef, PackKind, PulledCard, Rarity } from '../domain/types';
 import { RECYCLE_VALUE, rollRarity } from '../domain/rarity';
-import { fillPools, takeCard } from '../wiki/pools';
+import { fillPools, fillTheme, takeCard, takeThemeCard } from '../wiki/pools';
+import { THEMES } from '../domain/themes';
 import { getCard, pin } from '../wiki/cache';
 
 export const RESERVE_MAX = 8;
@@ -11,6 +12,7 @@ export const FORGE_COST = 10;
 
 export const PACKS: PackDef[] = [
   { kind: 'classique', name: 'Classique', size: 5, price: 0, tagline: '5 cartes · tout Wikipédia', palette: { a: '#3b2a8f', b: '#0f0b2e', ink: '#8fd3ff' } },
+  ...THEMES.map((t): PackDef => ({ kind: t.id, theme: t.id, name: t.name, size: 5, price: 0, tagline: `5 cartes · ${t.name}`, palette: t.palette })),
   { kind: 'rare', name: 'Rare', size: 5, price: 300, guarantee: 3, tagline: '5 cartes · une Super rare minimum', palette: { a: '#7d2fd0', b: '#1c0b3a', ink: '#ff9be0' } },
   { kind: 'dore', name: 'Doré', size: 6, price: 1500, guarantee: 4, tagline: '6 cartes · une Ultra rare minimum', palette: { a: '#c98a12', b: '#2a1703', ink: '#ffe7a3' } },
 ];
@@ -27,7 +29,7 @@ export interface Save {
   pity: { sr: number; l: number };
   notes: Note[];
   market: { auctions: Auction[]; listings: Listing[]; seq: number; sales: Record<number, number[]> };
-  settings: { reduceMotion: boolean };
+  settings: { reduceMotion: boolean; admin: boolean };
 }
 
 const KEY = 'lexika:v3';
@@ -39,7 +41,7 @@ const fresh = (): Save => ({
   missions: {}, milestones: {}, ach: {},
   daily: { day: '', streak: 0 }, pity: { sr: 0, l: 0 }, notes: [],
   market: { auctions: [], listings: [], seq: 0, sales: {} },
-  settings: { reduceMotion: false },
+  settings: { reduceMotion: false, admin: false },
 });
 
 function load(): Save {
@@ -96,8 +98,11 @@ export function addReserve(s: Save, k: number, now = Date.now()) {
 /* ---------------- opening ---------------- */
 export class OpenError extends Error {}
 
+export const isAdmin = () => save.value.settings.admin;
+
 export function canOpen(kind: PackKind): string | null {
   const p = PACKS.find((x) => x.kind === kind)!;
+  if (isAdmin()) return null;
   if (p.price === 0) return reserveState().n > 0 ? null : 'Ta réserve de boosters est vide';
   return save.value.coins >= p.price ? null : `Il te faut ${p.price.toLocaleString('fr-FR')} WikiPièces`;
 }
@@ -113,12 +118,14 @@ export function openPack(kind: PackKind, rand: () => number = Math.random): Pull
   if (s0.pity.l >= 119) guarantee = 5;
   else if (s0.pity.sr >= 9 && (guarantee ?? 0) < 3) guarantee = 3;
   if (guarantee != null && Math.max(...rarities) < guarantee) rarities[rarities.length - 1] = guarantee as Rarity;
-  const cards = rarities.map((r) => takeCard(r, rand)).filter((c): c is NonNullable<typeof c> => !!c);
+  const take = (r: Rarity) => (def.theme ? takeThemeCard(def.theme, r, rand) : takeCard(r, rand));
+  const cards = rarities.map(take).filter((c): c is NonNullable<typeof c> => !!c);
   if (cards.length < def.size) throw new OpenError('Les cartes arrivent de Wikipédia, réessaie dans un instant');
   cards.sort((a, b) => a.rarity - b.rarity);
   const pulled: PulledCard[] = [];
+  const admin = isAdmin();
   update((s) => {
-    if (def.price === 0) addReserve(s, -1); else s.coins -= def.price;
+    if (!admin) { if (def.price === 0) addReserve(s, -1); else s.coins -= def.price; }
     const best = Math.max(...cards.map((c) => c.rarity));
     s.pity.sr = best >= 3 ? 0 : s.pity.sr + 1;
     s.pity.l = best >= 5 ? 0 : s.pity.l + 1;
@@ -133,7 +140,7 @@ export function openPack(kind: PackKind, rand: () => number = Math.random): Pull
     }
   });
   pin(cards.map((c) => c.id));
-  void fillPools();
+  if (def.theme) void fillTheme(def.theme); else void fillPools();
   return pulled;
 }
 
@@ -276,5 +283,6 @@ function checkAchievements() {
   toast(`Succès : ${fresh[0][1]}`);
 }
 
+export function setAdmin(on: boolean) { update((s) => { s.settings.admin = on; }); }
 export function setName(name: string) { update((s) => { s.name = name; }); }
 export function resetGame() { save.value = fresh(); persist(); }

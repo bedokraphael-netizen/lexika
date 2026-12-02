@@ -4,7 +4,8 @@
  * monthly most-read lists, and every card's tier is decided by its real 60-day page views.
  */
 import type { CardData, Rarity } from '../domain/types';
-import { getCardsByTitles, randomCards, topTitles, topTitlesOfDay } from './api';
+import { getCardsByTitles, portalCards, randomCards, topTitles, topTitlesOfDay } from './api';
+import { themeById } from '../domain/themes';
 import { putCards } from './cache';
 import { isSensitive } from './text';
 
@@ -18,9 +19,10 @@ let daysLoaded = 0;
 const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let filling: Promise<void> | null = null;
 
-function add(cards: CardData[]) {
-  const ok = cards.filter((c) => !seen.has(c.id) && c.image && !isSensitive(c.title, c.label, c.extract) && c.extract.length > 40);
-  ok.forEach((c) => { seen.add(c.id); pools[c.rarity].push(c); });
+const usable = (c: CardData) => !!c.image && !isSensitive(c.title, c.label, c.extract) && c.extract.length > 40;
+function add(cards: CardData[], into: CardData[][] = pools) {
+  const ok = cards.filter((c) => !seen.has(c.id) && usable(c));
+  ok.forEach((c) => { seen.add(c.id); into[c.rarity].push(c); });
   putCards(ok);
 }
 
@@ -95,3 +97,54 @@ export function peek(r: Rarity): CardData | null {
   return null;
 }
 export const poolTotal = () => pools.reduce((a, p) => a + p.length, 0);
+
+/* ---------------- themed pools ---------------- */
+const themePools = new Map<string, CardData[][]>();
+const themeFilling = new Map<string, Promise<void>>();
+const THEME_TARGET = 30;
+const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
+const themePool = (id: string) => { let p = themePools.get(id); if (!p) { p = [[], [], [], [], [], []]; themePools.set(id, p); } return p; };
+export const themeTotal = (id: string) => themePool(id).reduce((a, p) => a + p.length, 0);
+
+/** Tops up one theme: a random sample (mostly commons) plus a slice of its most famous articles. */
+export function fillTheme(id: string, rounds = 2): Promise<void> {
+  const running = themeFilling.get(id);
+  if (running) return running;
+  const theme = themeById(id);
+  if (!theme) return Promise.resolve();
+  const p = (async () => {
+    try {
+      for (let i = 0; i < rounds && themeTotal(id) < THEME_TARGET; i++) {
+        await Promise.all([
+          portalCards(pick(theme.templates), 'random').then((c) => add(c, themePool(id))).catch(() => {}),
+          portalCards(pick(theme.templates), 'popular', Math.floor(Math.random() * 60) * 20).then((c) => add(c, themePool(id))).catch(() => {}),
+        ]);
+      }
+    } finally { themeFilling.delete(id); }
+  })();
+  themeFilling.set(id, p);
+  return p;
+}
+
+/** Draws from a theme: the wanted tier, else the nearest tier of the same theme. */
+export function takeThemeCard(id: string, r: Rarity, rand: () => number = Math.random): CardData | null {
+  const pool = themePool(id);
+  for (const t of [r, ...[1, 2, 3, 4, 5].flatMap((d) => [r - d, r + d])]) {
+    if (t < 0 || t > 5 || !pool[t].length) continue;
+    return pool[t].splice(Math.floor(rand() * pool[t].length), 1)[0];
+  }
+  return null;
+}
+
+/** The best-known picture of a theme, to print on its booster. */
+export function peekTheme(id: string): CardData | null {
+  const pool = themePool(id);
+  for (let t = 5; t >= 0; t--) {
+    const ok = pool[t].filter((c) => c.imageW >= 300 && c.imageH >= 200);
+    if (ok.length) return pick(ok);
+  }
+  return null;
+}
+
+/** Test hook. */
+export function __seedTheme(id: string, cards: CardData[]) { add(cards, themePool(id)); }

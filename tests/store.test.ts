@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CardData, Rarity } from '../src/domain/types';
-import { __seed, poolSizes } from '../src/wiki/pools';
+import { __seed, __seedTheme, poolSizes } from '../src/wiki/pools';
 import { getCard } from '../src/wiki/cache';
 import {
   ACHIEVEMENTS, FORGE_COST, OpenError, RESERVE_EVERY, RESERVE_MAX, claimDaily, claimMission, forge, forgeCandidates, openPack, recycle,
-  recycleDuplicates, reserveState, resetGame, save, update,
+  recycleDuplicates, reserveState, resetGame, save, setAdmin, update,
 } from '../src/state/store';
 import { placeBid, tickMarket } from '../src/state/market';
 
@@ -122,5 +122,28 @@ describe('market', () => {
     tickMarket();
     expect(save.value.col[a.cardId]).toBeTruthy();
     expect(save.value.st.won).toBe(1);
+  });
+});
+
+describe('themed boosters and admin mode', () => {
+  it('a themed booster only contains cards of its theme', () => {
+    seedPools();
+    const sport = ([0, 0, 1, 1, 2, 2, 3] as Rarity[]).map(card);
+    __seedTheme('sport', sport);
+    const got = openPack('sport', () => 0.5);
+    expect(got).toHaveLength(5);
+    const ids = new Set(sport.map((c) => c.id));
+    expect(got.every((p) => ids.has(p.id))).toBe(true);
+    expect(reserveState().n).toBe(RESERVE_MAX - 1);
+  });
+
+  it('admin mode opens any booster for free, without limit', () => {
+    seedPools(80);
+    setAdmin(true);
+    update((s) => { s.reserve = { n: 0, at: Date.now() }; s.coins = 0; });
+    for (let i = 0; i < 6; i++) openPack(i % 2 ? 'dore' : 'classique', () => 0.5);
+    expect(save.value.coins).toBeGreaterThanOrEqual(0);
+    expect(reserveState().n).toBe(0);
+    expect(save.value.st.packs).toBe(6);
   });
 });

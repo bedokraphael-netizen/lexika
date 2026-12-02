@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PulledCard } from '../../domain/types';
-import { PACKS, RESERVE_MAX, canOpen, openPack, reserveState, save, toast, OpenError, missionsDone } from '../../state/store';
+import { PACKS, RESERVE_MAX, canOpen, isAdmin, openPack, reserveState, save, toast, OpenError, missionsDone } from '../../state/store';
 import { getCard } from '../../wiki/cache';
-import { fillPools, peek, poolTotal } from '../../wiki/pools';
+import { fillPools, fillTheme, peek, peekTheme, poolTotal, themeTotal } from '../../wiki/pools';
 import { thumb } from '../../wiki/api';
 import type { BoosterStage } from '../opening/Booster3D';
 import { Reveal } from '../opening/Reveal';
@@ -10,7 +10,8 @@ import { Icon } from '../components/Icon';
 import { openSheet } from '../router';
 
 type Phase = 'idle' | 'loading' | 'open' | 'emerge' | 'reveal';
-const FEATURE = { classique: 2, rare: 3, dore: 5 } as const;
+const FEATURE: Record<string, 2 | 3 | 5> = { classique: 2, rare: 3, dore: 5 };
+const painted = new Set<string>();
 let sharedStage: BoosterStage | null = null;
 function webglAvailable() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -61,16 +62,25 @@ export function Boosters() {
     }); // replaced on each render so the handlers always see fresh state
   });
 
-  // illustrate each pack with a real article picture once the pools have some
+  // print a real article picture on each pack: a famous one from its own theme
   useEffect(() => {
     let alive = true;
-    const paint = () => {
+    const paint = (kinds: string[]) => {
       const st = stageRef.current; if (!st || !alive) return;
-      for (const p of PACKS) { const c = peek(FEATURE[p.kind]); if (c) st.setPhoto(p, thumb(c.image, 500)); }
+      for (const p of PACKS) {
+        if (!kinds.includes(p.kind) || painted.has(p.kind)) continue;
+        const c = p.theme ? peekTheme(p.theme) : peek(FEATURE[p.kind] ?? 2);
+        if (c) { painted.add(p.kind); st.setPhoto(p, thumb(c.image, 500)); }
+      }
     };
-    void fillPools().then(paint);
+    void fillPools().then(() => paint(PACKS.filter((p) => !p.theme).map((p) => p.kind)));
+    // the selected theme and its neighbours are fetched ahead, so swiping never waits
+    for (const d of [0, 1, -1]) {
+      const p = PACKS[(idx + d + PACKS.length) % PACKS.length];
+      if (p.theme) void fillTheme(p.theme).then(() => paint([p.kind]));
+    }
     return () => { alive = false; };
-  }, [ready]);
+  }, [ready, idx]);
 
   useEffect(() => {
     if (res.nextIn <= 0) return;
@@ -78,19 +88,22 @@ export function Boosters() {
     return () => clearInterval(t);
   }, [res.nextIn > 0]);
 
-  const move = (d: number) => {
-    const n = (idx + d + PACKS.length) % PACKS.length;
+  const select = (n: number, d: number) => {
+    if (n === idx) return;
     setIdx(n);
     stageRef.current?.setPack(PACKS[n], d);
+    document.getElementById(`pk-${PACKS[n].kind}`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
   };
+  const move = (d: number) => select((idx + d + PACKS.length) % PACKS.length, d);
 
   async function start() {
     const err = canOpen(def.kind);
     if (err) { toast(err); return; }
-    if (poolTotal() < def.size + 2) {
+    const have = () => (def.theme ? themeTotal(def.theme) : poolTotal());
+    if (have() < def.size + 2) {
       setPhase('loading');
-      try { await fillPools(4); } catch { /* handled below */ }
-      if (poolTotal() < def.size) { setPhase('idle'); toast('Wikipédia ne répond pas. Vérifie ta connexion et réessaie.'); return; }
+      try { await (def.theme ? fillTheme(def.theme, 4) : fillPools(4)); } catch { /* handled below */ }
+      if (have() < def.size) { setPhase('idle'); toast('Wikipédia ne répond pas. Vérifie ta connexion et réessaie.'); return; }
     }
     setTear(0);
     if (!stageRef.current) { await onTorn(); return; }
@@ -157,8 +170,15 @@ export function Boosters() {
             <h2>{def.name}</h2>
             <p class="muted">{def.tagline}</p>
           </div>
-          <div class="dots" aria-hidden="true">{PACKS.map((_, k) => <i class={k === idx ? 'on' : ''} />)}</div>
-          {def.price === 0 ? (
+          <div class="chips pack-chips" role="tablist" aria-label="Choisir un booster">
+            {PACKS.map((p, k) => (
+              <button id={`pk-${p.kind}`} role="tab" class="chip" aria-selected={k === idx} aria-pressed={k === idx} style={{ '--c': p.palette.ink }}
+                onClick={() => select(k, k > idx ? 1 : -1)}>{p.name}</button>
+            ))}
+          </div>
+          {isAdmin() ? (
+            <div class="reserve glass" aria-label="Boosters illimités"><b style="font-size:20px">∞</b> <span class="dim">Mode admin · boosters illimités</span></div>
+          ) : def.price === 0 ? (
             <div class="reserve glass" aria-label={`Réserve : ${res.n} boosters sur ${RESERVE_MAX}`}>
               <div class="slots">{Array.from({ length: RESERVE_MAX }, (_, k) => <i class={k < res.n ? 'on' : ''} />)}</div>
               <b>{res.n}/{RESERVE_MAX}</b>
@@ -168,7 +188,7 @@ export function Boosters() {
             <div class="reserve glass"><span class="coin" /> <b>{def.price.toLocaleString('fr-FR')}</b> <span class="dim">WikiPièces</span></div>
           )}
           <button class={`btn open-cta ${def.kind === 'dore' ? 'gold' : 'primary'}`} disabled={phase !== 'idle'} onClick={() => void start()}>
-            {def.price === 0 ? 'Ouvrir' : 'Acheter et ouvrir'}
+            {def.price === 0 || isAdmin() ? 'Ouvrir' : 'Acheter et ouvrir'}
           </button>
         </>
       )}

@@ -3,7 +3,7 @@ import type { PulledCard, Rarity } from '../../domain/types';
 import { RARITY_COLORS, RARITY_NAMES } from '../../domain/rarity';
 import {
   ACHIEVEMENTS, FORGE_COST, MILESTONES, MISSIONS, claimMilestone, claimMission, forge, forgeCandidates, missionDay, missionsDone,
-  resetGame, save, setName, toast, update, OpenError,
+  resetGame, save, setAdmin, setName, toast, update, OpenError,
 } from '../../state/store';
 import { MARKET_VALUE } from '../../state/market';
 import { cardOf } from '../../state/cards';
@@ -145,6 +145,9 @@ export function Profile({ top }: { top: boolean }) {
         <h3 class="h2" style="margin-bottom:8px">Réglages</h3>
         <label class="kv" style="cursor:pointer"><span>Réduire les animations</span>
           <input type="checkbox" checked={s.settings.reduceMotion} onChange={(e) => update((x) => { x.settings.reduceMotion = (e.target as HTMLInputElement).checked; })} />
+        </label>
+        <label class="kv" style="cursor:pointer"><span>Mode administrateur<br /><small class="dim">Boosters illimités et gratuits sur cet appareil</small></span>
+          <input type="checkbox" checked={s.settings.admin} onChange={(e) => { const on = (e.target as HTMLInputElement).checked; setAdmin(on); toast(on ? 'Mode admin : boosters illimités' : 'Mode admin désactivé'); }} />
         </label>
         <button class="btn small danger" style="margin-top:12px" onClick={() => { if (confirm('Effacer toute ta progression sur cet appareil ? Cette action est définitive.')) { resetGame(); toast('Nouvelle partie'); } }}>Recommencer à zéro</button>
         <p class="dim" style="font-size:12px;margin:12px 0 0">Textes et images issus de Wikipédia (licence CC BY-SA 4.0) et de Wikimedia Commons. Lexika n’est pas affilié à la Wikimedia Foundation.</p>

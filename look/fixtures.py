@@ -31,6 +31,8 @@ def api(url):
     if q.get('generator') == 'random':
         ts = random.sample(TITLES, 20)
     elif q.get('generator') == 'search':
+        if 'hastemplate' in q.get('gsrsearch', ''):
+            return {'query': {'pages': [page(t, i) for i, t in enumerate(random.sample(TITLES, 20))]}}
         n = norm(q.get('gsrsearch', ''))
         ts = sorted([t for t in TITLES if n in norm(t)], key=lambda t: -meta[t]['pv'])[:24]
         return {'query': {'pages': [page(t, i) for i, t in enumerate(ts)]}}

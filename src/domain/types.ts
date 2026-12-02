@@ -34,10 +34,13 @@ export interface OwnedCard {
   folder: string;
 }
 
-export type PackKind = 'classique' | 'rare' | 'dore';
+/** 'classique' | 'rare' | 'dore' or a theme id ('sport', 'cinema'…). */
+export type PackKind = string;
 
 export interface PackDef {
   kind: PackKind;
+  /** Themed boosters draw only from articles of these Wikipedia portals. */
+  theme?: string;
   name: string;
   size: number;
   /** Minimum rarity guaranteed on the last card, if any. */
