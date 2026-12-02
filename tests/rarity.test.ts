@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { DROP_RATES, deriveStats, formatViews, rarityFromViews, rollRarity } from '../src/domain/rarity';
+
+describe('rarity', () => {
+  it('maps 60-day page views to tiers at the thresholds', () => {
+    expect(rarityFromViews(0)).toBe(0);
+    expect(rarityFromViews(899)).toBe(0);
+    expect(rarityFromViews(900)).toBe(1);
+    expect(rarityFromViews(6000)).toBe(2);
+    expect(rarityFromViews(30000)).toBe(3);
+    expect(rarityFromViews(120000)).toBe(4);
+    expect(rarityFromViews(400000)).toBe(5);
+    expect(rarityFromViews(9e9)).toBe(5);
+  });
+
+  it('drop rates sum to 100 and the roll covers every tier', () => {
+    expect(DROP_RATES.reduce((a, b) => a + b, 0)).toBeCloseTo(100);
+    expect(rollRarity(() => 0)).toBe(5);
+    expect(rollRarity(() => 0.0019)).toBe(5);
+    expect(rollRarity(() => 0.002)).toBe(4);
+    expect(rollRarity(() => 0.9999)).toBe(0);
+  });
+
+  it('follows the published rates over many rolls', () => {
+    let seed = 7;
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const n = 200000, c = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < n; i++) c[rollRarity(rand)]++;
+    DROP_RATES.forEach((p, r) => expect(Math.abs((c[r] / n) * 100 - p)).toBeLessThan(0.6));
+  });
+
+  it('derives deterministic, bounded stats', () => {
+    const a = deriveStats(50000, 600, 123), b = deriveStats(50000, 600, 123);
+    expect(a).toEqual(b);
+    expect(a.attack).toBeGreaterThan(0);
+    expect(deriveStats(1e7, 900, 1).attack).toBeGreaterThan(deriveStats(100, 900, 1).attack);
+  });
+
+  it('formats views the French way', () => {
+    expect(formatViews(1234567)).toBe('1,2 M');
+    expect(formatViews(35400)).toBe('35 k');
+    expect(formatViews(950).replace(/\s/g, ' ')).toBe('950');
+  });
+});

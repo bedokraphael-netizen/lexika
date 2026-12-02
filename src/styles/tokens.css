@@ -1,0 +1,53 @@
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/archivo/wdth.css';
+
+:root {
+  color-scheme: dark;
+  --font-ui: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-card: 'Archivo Variable', 'Inter Variable', system-ui, sans-serif;
+
+  --bg-0: #070914;
+  --bg-1: #0d1226;
+  --bg-2: #151b36;
+  --ink: #f3f5ff;
+  --ink-2: rgba(232, 236, 255, 0.72);
+  --ink-3: rgba(232, 236, 255, 0.48);
+  --line: rgba(255, 255, 255, 0.1);
+  --accent: #7c8cff;
+  --accent-2: #b48bff;
+  --good: #5fd6a4;
+  --warn: #ffcf5a;
+  --bad: #ff6b81;
+
+  --glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.05));
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 -1px 0 rgba(255, 255, 255, 0.04);
+  --blur: saturate(170%) blur(22px);
+
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 24px;
+  --r-xl: 32px;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.34, 1.36, 0.5, 1);
+  --t-fast: 160ms;
+  --t-med: 320ms;
+  --t-slow: 620ms;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --header-h: 60px;
+  --tabbar-h: 74px;
+
+  --r0: #b8c0cc;
+  --r1: #5fd6a4;
+  --r2: #5aa9ff;
+  --r3: #b57bff;
+  --r4: #ff6fb5;
+  --r5: #ffcf5a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 1ms; --t-med: 1ms; --t-slow: 1ms; }
+}

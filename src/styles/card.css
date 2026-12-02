@@ -1,0 +1,300 @@
+/*
+ * Lexika card — 63:88 trading-card format. Every measure is in cqw (card width = 100cqw)
+ * so a card is pixel-identical in proportion from a 90px thumbnail to a full-screen view.
+ * Layers, bottom to top: frame metal → face paper → foil texture → content (opaque text panels)
+ * → art holo (inside the art window only) → soft glare. Text never sits under a strong reflection.
+ */
+.card {
+  --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; --px: 50; --py: 50; --hyp: 0; --gl: 0;
+  --rc: var(--r0);
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 63 / 88;
+  perspective: 900px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+.card-flip {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 760ms var(--ease-out);
+}
+.card.flipped .card-flip { transform: rotateY(180deg); }
+.card-tilt {
+  position: absolute; inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--rx)) rotateY(var(--ry));
+  will-change: transform;
+}
+.card.thumb .card-tilt { will-change: auto; }
+.face {
+  position: absolute; inset: 0;
+  border-radius: 4.6cqw;
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0.6px);
+  box-shadow: 0 0.6cqw 1.4cqw rgba(0, 0, 0, 0.35), 0 3cqw 8cqw -2cqw rgba(0, 0, 0, 0.55);
+}
+.face.back { transform: rotateY(180deg) translateZ(0.6px); }
+/* thickness: a slab between the two faces, visible on the edge while the card turns */
+.card-edge {
+  position: absolute; inset: 0.4cqw;
+  border-radius: 4.4cqw;
+  background: linear-gradient(90deg, #8c93a8, #e9ecf4 50%, #8c93a8);
+  transform: translateZ(0);
+}
+
+/* ---------- frame (metal border) ---------- */
+.frame {
+  position: absolute; inset: 0;
+  padding: 3.2cqw;
+  background: var(--metal);
+  --metal: linear-gradient(135deg, #c9ced8 0%, #f6f7fa 22%, #a7adb9 45%, #eef0f4 63%, #b9bfca 82%, #e4e7ed 100%);
+}
+.frame::after { /* bevel */
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 0.35cqw rgba(255, 255, 255, 0.55), inset 0 0 0 0.7cqw rgba(0, 0, 0, 0.12);
+  border-radius: 4.6cqw;
+}
+.inner {
+  position: relative; height: 100%;
+  border-radius: 2.4cqw;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  background: var(--paper);
+  --paper: linear-gradient(170deg, #f5f3ee 0%, #e6e2d9 100%);
+  --ink-c: #1c1f2b;
+  --ink-c2: #4b5263;
+  --acc: #7b8496;
+  color: var(--ink-c);
+  font-family: var(--font-card);
+  box-shadow: inset 0 0 0 0.3cqw rgba(0, 0, 0, 0.18);
+}
+
+/* ---------- header: name + views (the "HP" slot) ---------- */
+.c-head {
+  position: relative; z-index: 3;
+  display: flex; align-items: baseline; gap: 2cqw;
+  padding: 2.4cqw 3cqw 1.6cqw;
+}
+.c-title {
+  flex: 1; min-width: 0;
+  font-size: 6.1cqw; font-weight: 800; font-stretch: 88%;
+  letter-spacing: -0.02em; line-height: 1.05;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.c-title.long { font-size: 5cqw; font-stretch: 80%; }
+.c-title.xlong { font-size: 4.2cqw; font-stretch: 75%; }
+.c-views { flex: none; display: flex; align-items: baseline; gap: 0.8cqw; font-weight: 800; font-stretch: 90%; }
+.c-views small { font-size: 2.5cqw; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-c2); }
+.c-views b { font-size: 5.4cqw; letter-spacing: -0.02em; }
+.c-views .shiny-star { font-size: 4.2cqw; color: #ffb800; filter: drop-shadow(0 0 0.8cqw rgba(255, 190, 0, 0.8)); }
+
+/* ---------- art window ---------- */
+.c-art {
+  position: relative; z-index: 2;
+  margin: 0 2.6cqw;
+  aspect-ratio: 1.46;
+  border-radius: 1.2cqw;
+  overflow: hidden;
+  background: #11131c;
+  box-shadow: 0 0 0 0.55cqw var(--art-rim, #c6cbd4), 0 0 0 0.9cqw rgba(0, 0, 0, 0.18), 0 1.2cqw 2.4cqw -1cqw rgba(0, 0, 0, 0.5);
+  isolation: isolate;
+}
+.c-art .holo, .c-art .cosmos { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+
+/* ---------- strip under the art: Wikidata description ---------- */
+.c-strip {
+  position: relative; z-index: 3;
+  margin: 2cqw 6cqw 0;
+  padding: 0.7cqw 2.4cqw;
+  border-radius: 99px;
+  font-size: 2.85cqw; font-weight: 600; font-style: italic; font-stretch: 92%;
+  text-align: center; line-height: 1.25;
+  color: var(--ink-c2);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55) 18%, rgba(255, 255, 255, 0.55) 82%, transparent);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.c-strip:empty { visibility: hidden; }
+
+/* ---------- body text ---------- */
+.c-text {
+  position: relative; z-index: 3;
+  flex: 1; min-height: 0;
+  margin: 1.8cqw 3.6cqw 0;
+  font-family: var(--font-ui);
+  font-size: 3.45cqw; line-height: 1.36; font-weight: 450;
+  color: var(--ink-c);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5;
+  overflow: hidden;
+  text-wrap: pretty;
+}
+
+/* ---------- stats ---------- */
+.c-stats {
+  position: relative; z-index: 3;
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  margin: 1.4cqw 3cqw 0;
+  padding: 1.3cqw 0 1.1cqw;
+  border-top: 0.3cqw solid color-mix(in srgb, var(--acc) 35%, transparent);
+}
+.c-stats > div { display: flex; flex-direction: column; align-items: center; gap: 0.2cqw; }
+.c-stats small { font-size: 2.2cqw; font-weight: 700; letter-spacing: 0.12em; color: var(--ink-c2); }
+.c-stats b { font-size: 4.6cqw; font-weight: 800; font-stretch: 90%; line-height: 1; }
+
+/* ---------- footer ---------- */
+.c-foot {
+  position: relative; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 2cqw;
+  padding: 0.6cqw 3cqw 2cqw;
+  font-family: var(--font-ui);
+  font-size: 2.25cqw; font-weight: 600; color: var(--ink-c2);
+  white-space: nowrap;
+}
+.c-sym { display: inline-flex; gap: 0.5cqw; align-items: center; color: var(--acc); font-weight: 800; letter-spacing: 0.04em; }
+.c-sym i { width: 1.9cqw; height: 1.9cqw; background: currentColor; transform: rotate(45deg); border-radius: 0.25cqw; display: inline-block; }
+
+/* ---------- effects ---------- */
+.foil, .glare { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; }
+.glare {
+  z-index: 6;
+  background: radial-gradient(farthest-corner circle at var(--mx) var(--my), rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.12) 28%, rgba(0, 0, 0, 0.18) 90%);
+  mix-blend-mode: soft-light;
+  opacity: calc(var(--gl) * 0.85);
+}
+.card.thumb .glare { display: none; }
+
+/* art holo — the rainbow sheen sits on the picture only, like a holo rare */
+.r2 .c-art .holo, .r3 .c-art .holo, .r4 .c-art .holo, .r5 .c-art .holo {
+  background:
+    repeating-linear-gradient(110deg, #ff5f6d 0%, #ffc371 6%, #7bffb2 12%, #57c7ff 18%, #b28bff 24%, #ff5f6d 30%),
+    radial-gradient(farthest-corner circle at var(--mx) var(--my), rgba(255, 255, 255, 0.7), transparent 60%);
+  background-size: 260% 260%, 100% 100%;
+  background-position: calc(var(--mx) * 1.4) calc(var(--my) * 1.1), center;
+  background-blend-mode: overlay;
+  mix-blend-mode: color-dodge;
+  opacity: calc(0.16 + var(--hyp) * 0.34);
+  filter: saturate(1.3);
+}
+.card.thumb .c-art .holo { opacity: 0.18; }
+.card.thumb:hover .c-art .holo { opacity: calc(0.16 + var(--hyp) * 0.34); }
+
+/* ---------- rarity skins ---------- */
+.r0 { --rc: var(--r0); }
+.r1 { --rc: var(--r1); }
+.r1 .inner { --paper: linear-gradient(170deg, #eef7f2 0%, #d5ebde 100%); --acc: #2f9b6d; }
+.r1 .c-art { --art-rim: #bfe3d0; }
+
+.r2 { --rc: var(--r2); }
+.r2 .inner { --paper: linear-gradient(170deg, #edf3fc 0%, #d2e1f6 100%); --acc: #2b6fd0; }
+.r2 .c-art { --art-rim: #e8eef8; }
+.r2 .frame { --metal: linear-gradient(135deg, #b8c6dc 0%, #f7faff 20%, #8fa3c2 42%, #f3f7ff 60%, #a7b8d2 80%, #e8eef8 100%); }
+
+.r3 { --rc: var(--r3); }
+.r3 .frame { --metal: linear-gradient(135deg, #b9a3e6 0%, #f6f0ff 20%, #8b6ad0 42%, #efe6ff 60%, #a58bdc 80%, #e7dcfb 100%); }
+.r3 .inner { --paper: linear-gradient(170deg, #f3eefc 0%, #ddd0f4 100%); --acc: #7646d6; }
+.r3 .c-art { --art-rim: #efe6ff; }
+.r3 .foil, .r4 .foil, .r5 .foil {
+  z-index: 1;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.9) 0 0.25cqw, transparent 0.5cqw),
+    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.7) 0 0.2cqw, transparent 0.45cqw),
+    radial-gradient(circle at 40% 80%, rgba(255, 255, 255, 0.8) 0 0.18cqw, transparent 0.4cqw),
+    linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.5) 45%, transparent 70%);
+  background-size: 7cqw 7cqw, 9cqw 9cqw, 5cqw 5cqw, 300% 300%;
+  background-position: 0 0, 0 0, 0 0, calc(var(--mx) * 1.6) calc(var(--my) * 1.6);
+  mix-blend-mode: overlay;
+  opacity: calc(0.35 + var(--hyp) * 0.4);
+}
+.card.thumb .foil { opacity: 0.3; }
+
+/* Ultra rare: full-art. The picture fills the card, text sits on a frosted panel. */
+.r4 { --rc: var(--r4); }
+.r4 .frame {
+  --metal: conic-gradient(from calc(var(--px) * 1.2deg + 120deg) at 50% 50%, #ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff, #ff8fc7);
+}
+.r4 .inner { --paper: #120d1f; --ink-c: #fff; --ink-c2: rgba(255, 255, 255, 0.78); --acc: #ff8fc7; }
+.r4 .c-art {
+  position: absolute; inset: 0; margin: 0; aspect-ratio: auto; border-radius: 0;
+  box-shadow: none; z-index: 0;
+}
+.r4 .c-art .img-main { object-position: 50% 32%; }
+.r4 .c-head { background: linear-gradient(180deg, rgba(10, 6, 22, 0.78), rgba(10, 6, 22, 0)); padding-bottom: 6cqw; text-shadow: 0 0.3cqw 1cqw rgba(0, 0, 0, 0.6); }
+.r4 .c-strip { margin-top: auto; background: rgba(255, 255, 255, 0.16); color: #fff; }
+.r4 .c-text, .r4 .c-stats, .r4 .c-foot { background: rgba(14, 9, 28, 0.82); margin: 0; padding-left: 3.6cqw; padding-right: 3.6cqw; }
+.r4 .c-text { flex: none; padding-top: 1.8cqw; color: #fff; -webkit-line-clamp: 4; margin-top: 1.6cqw; }
+.r4 .c-stats { border-top-color: rgba(255, 143, 199, 0.4); padding-left: 0; padding-right: 0; }
+.r4 .c-foot { padding-bottom: 2cqw; }
+
+/* Legendary: gold frame, engraved dark face, gold-foil name */
+.r5 { --rc: var(--r5); }
+.r5 .frame { --metal: linear-gradient(135deg, #a77b1d 0%, #fff1b8 18%, #c8961f 38%, #fff6d1 56%, #b5821a 76%, #ffe08a 100%); }
+.r5 .inner {
+  --paper:
+    repeating-radial-gradient(circle at 50% 38%, rgba(255, 214, 110, 0.09) 0 0.4cqw, transparent 0.4cqw 1.6cqw),
+    radial-gradient(circle at 50% 38%, #2b1d08 0%, #140c03 70%);
+  --ink-c: #fff6dc; --ink-c2: rgba(255, 236, 190, 0.78); --acc: #ffcf5a;
+}
+.r5 .c-title {
+  background: linear-gradient(180deg, #fff7d6 10%, #ffd35a 55%, #c58b16 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 0.2cqw 0 rgba(0, 0, 0, 0.5));
+}
+.r5 .c-art { --art-rim: #e9c063; }
+.r5 .c-strip { background: linear-gradient(90deg, transparent, rgba(255, 207, 90, 0.18) 18%, rgba(255, 207, 90, 0.18) 82%, transparent); }
+.r5 .foil {
+  background-image:
+    radial-gradient(circle at 30% 20%, rgba(255, 236, 170, 0.95) 0 0.22cqw, transparent 0.5cqw),
+    radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.85) 0 0.2cqw, transparent 0.45cqw),
+    linear-gradient(115deg, transparent 25%, rgba(255, 220, 130, 0.55) 46%, transparent 68%);
+  background-size: 6cqw 6cqw, 8cqw 8cqw, 300% 300%;
+  background-position: 0 0, 0 0, calc(var(--mx) * 1.6) calc(var(--my) * 1.6);
+}
+
+/* Shiny copies: a starfield shimmer on the picture + a star in the header */
+.card.is-shiny .c-art .cosmos {
+  background:
+    radial-gradient(circle at 15% 25%, #fff 0 0.3cqw, transparent 0.6cqw),
+    radial-gradient(circle at 65% 15%, #fff 0 0.25cqw, transparent 0.5cqw),
+    radial-gradient(circle at 85% 75%, #fff 0 0.3cqw, transparent 0.6cqw),
+    radial-gradient(circle at 35% 70%, #fff 0 0.2cqw, transparent 0.5cqw),
+    linear-gradient(calc(var(--px) * 1.8deg), rgba(255, 120, 220, 0.5), rgba(120, 200, 255, 0.5), rgba(255, 230, 120, 0.5));
+  background-size: 12cqw 12cqw, 16cqw 16cqw, 14cqw 14cqw, 10cqw 10cqw, 100% 100%;
+  mix-blend-mode: color-dodge;
+  opacity: calc(0.35 + var(--hyp) * 0.35);
+}
+
+/* ---------- back ---------- */
+.back .bk {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(120% 80% at 50% 45%, #3c62ff 0%, #2236b4 34%, #121a66 62%, #090c33 100%);
+}
+.back .bk-frame {
+  position: absolute; inset: 0; border-radius: inherit;
+  box-shadow: inset 0 0 0 2.6cqw #c7d0ea, inset 0 0 0 3.1cqw #7d8bb8, inset 0 0 0 3.6cqw rgba(255, 255, 255, 0.5);
+}
+.back svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.back .bk-sheen {
+  position: absolute; inset: 0; mix-blend-mode: overlay; pointer-events: none;
+  background:
+    linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.55) calc(var(--mx) * 0.5 + 20%), transparent calc(var(--mx) * 0.5 + 45%)),
+    conic-gradient(from calc(var(--py) * 2deg) at 50% 46%, rgba(255, 120, 200, 0.35), rgba(120, 220, 255, 0.35), rgba(255, 230, 140, 0.35), rgba(255, 120, 200, 0.35));
+  opacity: calc(0.45 + var(--hyp) * 0.45);
+}
+.card.thumb .back .bk-sheen { opacity: 0.4; }
+
+/* ---------- rarity glow when a card is presented ---------- */
+.card.glow::before {
+  content: ''; position: absolute; inset: -6%; border-radius: 8cqw; z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--rc) 80%, transparent), transparent);
+  filter: blur(6cqw); opacity: 0.85;
+  animation: glow-breathe 3.2s ease-in-out infinite;
+}
+@keyframes glow-breathe { 50% { opacity: 0.55; transform: scale(0.97); } }
+
+/* ---------- loading skeleton ---------- */
+.card.skeleton .inner { background: linear-gradient(110deg, #20253d 30%, #2b3150 50%, #20253d 70%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
+@keyframes shimmer { to { background-position: -150% 0; } }

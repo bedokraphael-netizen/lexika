@@ -1,0 +1,180 @@
+import { useEffect, useRef, useState } from 'preact/hooks';
+import type { PulledCard } from '../../domain/types';
+import { PACKS, RESERVE_MAX, canOpen, openPack, reserveState, save, toast, OpenError, missionsDone } from '../../state/store';
+import { getCard } from '../../wiki/cache';
+import { fillPools, peek, poolTotal } from '../../wiki/pools';
+import { thumb } from '../../wiki/api';
+import type { BoosterStage } from '../opening/Booster3D';
+import { Reveal } from '../opening/Reveal';
+import { Icon } from '../components/Icon';
+import { openSheet } from '../router';
+
+type Phase = 'idle' | 'loading' | 'open' | 'emerge' | 'reveal';
+const FEATURE = { classique: 2, rare: 3, dore: 5 } as const;
+let sharedStage: BoosterStage | null = null;
+function webglAvailable() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+
+const fmtClock = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
+export function Boosters() {
+  const host = useRef<HTMLDivElement>(null);
+  const [idx, setIdx] = useState(0);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [tear, setTear] = useState(0);
+  const [pulled, setPulled] = useState<PulledCard[]>([]);
+  const [, setNow] = useState(Date.now());
+  const gl = useRef(webglAvailable());
+  const stageRef = useRef<BoosterStage | null>(null);
+  const phaseRef = useRef(phase); phaseRef.current = phase;
+  const idxRef = useRef(idx); idxRef.current = idx;
+  const [ready, setReady] = useState(false);
+  const def = PACKS[idx];
+  const res = reserveState();
+  const s = save.value;
+
+  // one WebGL context for the whole session, re-mounted when the tab comes back
+  useEffect(() => {
+    if (!gl.current || !host.current) return;
+    let alive = true;
+    // three.js is its own chunk: the rest of the app is usable while it downloads
+    void import('../opening/Booster3D').then(({ BoosterStage }) => {
+      if (!alive || !host.current) return;
+      try { sharedStage ??= new BoosterStage(); } catch { gl.current = false; setNow(Date.now()); return; }
+      const st = (stageRef.current = sharedStage);
+      st.mount(host.current);
+      st.setMode('idle');
+      st.setPack(PACKS[idxRef.current]);
+      setReady(true);
+    }).catch(() => { gl.current = false; setNow(Date.now()); });
+    return () => { alive = false; stageRef.current?.unmount(); stageRef.current = null; };
+  }, []);
+
+  useEffect(() => {
+    const st = stageRef.current; if (!st) return;
+    st.setHandlers({
+      tap: () => { if (phaseRef.current === 'idle') void start(); },
+      swipe: (d?: number) => { if (phaseRef.current === 'idle') move(d ?? 1); },
+      tearing: (p?: number) => setTear(p ?? 0),
+      torn: () => { void onTorn(); },
+    }); // replaced on each render so the handlers always see fresh state
+  });
+
+  // illustrate each pack with a real article picture once the pools have some
+  useEffect(() => {
+    let alive = true;
+    const paint = () => {
+      const st = stageRef.current; if (!st || !alive) return;
+      for (const p of PACKS) { const c = peek(FEATURE[p.kind]); if (c) st.setPhoto(p, thumb(c.image, 500)); }
+    };
+    void fillPools().then(paint);
+    return () => { alive = false; };
+  }, [ready]);
+
+  useEffect(() => {
+    if (res.nextIn <= 0) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [res.nextIn > 0]);
+
+  const move = (d: number) => {
+    const n = (idx + d + PACKS.length) % PACKS.length;
+    setIdx(n);
+    stageRef.current?.setPack(PACKS[n], d);
+  };
+
+  async function start() {
+    const err = canOpen(def.kind);
+    if (err) { toast(err); return; }
+    if (poolTotal() < def.size + 2) {
+      setPhase('loading');
+      try { await fillPools(4); } catch { /* handled below */ }
+      if (poolTotal() < def.size) { setPhase('idle'); toast('Wikipédia ne répond pas. Vérifie ta connexion et réessaie.'); return; }
+    }
+    setTear(0);
+    if (!stageRef.current) { await onTorn(); return; }
+    stageRef.current.setMode('open');
+    setPhase('open');
+  }
+
+  async function onTorn() {
+    let got: PulledCard[];
+    try { got = openPack(def.kind); }
+    catch (e) { toast(e instanceof OpenError ? e.message : 'Ouverture impossible'); stageRef.current?.setMode('idle'); setPhase('idle'); return; }
+    // warm the image cache while the cards rise out of the pack
+    for (const p of got) { const c = getCard(p.id); if (c?.image) { const im = new Image(); im.src = thumb(c.image, 500 * Math.min(2, devicePixelRatio || 1)); } }
+    setPulled(got);
+    if (stageRef.current) { setPhase('emerge'); await new Promise((r) => setTimeout(r, 450)); await stageRef.current.emerge(); }
+    setPhase('reveal');
+  }
+
+  const done = (again: boolean) => {
+    setPhase('idle'); setPulled([]);
+    stageRef.current?.setMode('idle');
+    if (again) setTimeout(() => void start(), 250);
+  };
+
+  const owned = Object.keys(s.col).length;
+  return (
+    <section class="screen boosters" aria-label="Boosters">
+      <div class="row booster-top">
+        <button class="btn small glass" onClick={() => openSheet({ kind: 'missions' })}><Icon name="target" /> Missions {missionsDone.value}/21</button>
+        <span class="grow" />
+        <span class="dim" style="font-size:13px">{owned.toLocaleString('fr-FR')} cartes uniques</span>
+      </div>
+
+      <div class="stage" ref={host}>
+        {!gl.current && (
+          <button class="fallback-pack" onClick={() => void start()} aria-label={`Ouvrir le booster ${def.name}`}
+            style={{ '--a': def.palette.a, '--b': def.palette.b }}>
+            <span>LEXIKA</span><b>{def.name}</b><small>{def.size} cartes</small>
+          </button>
+        )}
+        {gl.current && !ready && <div class="hint glass row"><span class="spinner" /> Préparation du booster…</div>}
+        {phase === 'idle' && gl.current && ready && (
+          <>
+            <button class="icon-btn glass nav prev" onClick={() => move(-1)} aria-label="Booster précédent"><Icon name="left" /></button>
+            <button class="icon-btn glass nav next" onClick={() => move(1)} aria-label="Booster suivant"><Icon name="right" /></button>
+          </>
+        )}
+        {phase === 'open' && (
+          <>
+            <div class="hint glass" aria-live="polite">{tear > 0 ? 'Continue jusqu’au bout…' : 'Glisse le long du haut pour ouvrir  →'}</div>
+          </>
+        )}
+        {phase === 'loading' && <div class="hint glass row"><span class="spinner" /> Les cartes arrivent de Wikipédia…</div>}
+      </div>
+
+      <div class="booster-side">
+      {phase === 'open' ? (
+        <div class="row" style="margin-top:8px">
+          <button class="btn" onClick={() => stageRef.current?.autoTear()}>Ouvrir d’un geste</button>
+        </div>
+      ) : (
+        <>
+          <div class="pack-info">
+            <h2>{def.name}</h2>
+            <p class="muted">{def.tagline}</p>
+          </div>
+          <div class="dots" aria-hidden="true">{PACKS.map((_, k) => <i class={k === idx ? 'on' : ''} />)}</div>
+          {def.price === 0 ? (
+            <div class="reserve glass" aria-label={`Réserve : ${res.n} boosters sur ${RESERVE_MAX}`}>
+              <div class="slots">{Array.from({ length: RESERVE_MAX }, (_, k) => <i class={k < res.n ? 'on' : ''} />)}</div>
+              <b>{res.n}/{RESERVE_MAX}</b>
+              {res.nextIn > 0 && <span class="dim row" style="gap:4px"><Icon name="clock" /> +1 dans {fmtClock(res.nextIn)}</span>}
+            </div>
+          ) : (
+            <div class="reserve glass"><span class="coin" /> <b>{def.price.toLocaleString('fr-FR')}</b> <span class="dim">WikiPièces</span></div>
+          )}
+          <button class={`btn open-cta ${def.kind === 'dore' ? 'gold' : 'primary'}`} disabled={phase !== 'idle'} onClick={() => void start()}>
+            {def.price === 0 ? 'Ouvrir' : 'Acheter et ouvrir'}
+          </button>
+        </>
+      )}
+      </div>
+
+      {phase === 'reveal' && <Reveal pulled={pulled} onDone={done} />}
+    </section>
+  );
+}
