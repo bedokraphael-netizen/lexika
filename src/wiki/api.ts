@@ -107,6 +107,17 @@ export async function portalCards(template: string, sort: 'random' | 'popular', 
   return pages.map((p) => pageToCard(p)).filter((c): c is CardData => !!c);
 }
 
+/** Thumbnail URLs for a list of article titles (one request), in the given order. */
+export async function pictureUrls(titles: string[], width = 500, opts?: FetchOptions): Promise<string[]> {
+  const res = await fetchJSON<ApiResponse & { query?: { redirects?: { from: string; to: string }[] } }>(url({
+    action: 'query', format: 'json', formatversion: '2', origin: '*', redirects: '1',
+    prop: 'pageimages', piprop: 'thumbnail', pithumbsize: String(width), titles: titles.slice(0, 50).join('|'),
+  }), opts);
+  const alias = new Map((res.query?.redirects ?? []).map((r) => [r.from, r.to]));
+  const byTitle = new Map((res.query?.pages ?? []).map((p) => [p.title, p.thumbnail?.source ?? '']));
+  return titles.map((t) => byTitle.get(alias.get(t) ?? t) ?? '').filter(Boolean);
+}
+
 /** Full-text search across all French Wikipedia articles, light payload for instant results. */
 export async function searchArticles(q: string, opts?: FetchOptions): Promise<SearchHit[]> {
   const res = await fetchJSON<ApiResponse>(url({

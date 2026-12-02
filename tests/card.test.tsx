@@ -11,7 +11,7 @@ describe('Card', () => {
     render(<Card card={c} shiny eager px={300} />, root);
     const el = root.querySelector('.card')!;
     expect(el.classList.contains('r4')).toBe(true);
-    expect(el.getAttribute('aria-label')).toBe('Marie Curie, Ultra rare, brillante');
+    expect(el.getAttribute('aria-label')).toBe('Marie Curie, Ultra rare, Sciences, brillante');
     expect(root.querySelector('.c-text')!.textContent).toBe('Marie Curie est une physicienne. Elle reçoit deux prix Nobel.');
     expect(root.querySelector('.c-stats')!.textContent).toContain('ATQ');
   });

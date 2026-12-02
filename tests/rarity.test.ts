@@ -42,3 +42,17 @@ describe('rarity', () => {
     expect(formatViews(950).replace(/\s/g, ' ')).toBe('950');
   });
 });
+
+import { cardType } from '../src/domain/cardType';
+describe('card types', () => {
+  it('reads the type from the Wikidata description', () => {
+    expect(cardType('footballeur français', '')).toBe('sport');
+    expect(cardType('actrice britannique', '')).toBe('culture');
+    expect(cardType('commune française du département de la Gironde', '')).toBe('lieu');
+    expect(cardType("espèce d'oiseaux", '')).toBe('nature');
+    expect(cardType('planète du Système solaire', '')).toBe('science');
+    expect(cardType('bataille de la guerre de Cent Ans', '')).toBe('histoire');
+    expect(cardType('', 'Jean Dupont, né le 3 mai 1950 à Lyon, est…')).toBe('personne');
+    expect(cardType('', 'Le mot désigne…')).toBe('savoir');
+  });
+});

@@ -2,17 +2,18 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PulledCard } from '../../domain/types';
 import { PACKS, RESERVE_MAX, canOpen, isAdmin, openPack, reserveState, save, toast, OpenError, missionsDone } from '../../state/store';
 import { getCard } from '../../wiki/cache';
-import { fillPools, fillTheme, packPhotos, poolTotal, themeTotal } from '../../wiki/pools';
-import { thumb } from '../../wiki/api';
+import { fillPools, fillTheme, poolTotal, themeTotal } from '../../wiki/pools';
+import { pictureUrls, thumb } from '../../wiki/api';
+import { PACK_REFERENCES } from '../../domain/references';
 import type { BoosterStage } from '../opening/Booster3D';
 import { Reveal } from '../opening/Reveal';
 import { Icon } from '../components/Icon';
 import { openSheet } from '../router';
 
 type Phase = 'idle' | 'loading' | 'open' | 'emerge' | 'reveal';
-const FEATURE: Record<string, 2 | 3 | 5> = { classique: 2, rare: 3, dore: 5 };
 /** Pack pictures seen before are remembered, so the boosters are illustrated instantly next time. */
-const ART_KEY = 'lexika:art';
+const ART_KEY = 'lexika:art:v2';
+const fetchedArt = new Set<string>();
 const artCache: Record<string, string[]> = (() => { try { return JSON.parse(localStorage.getItem(ART_KEY) ?? '{}'); } catch { return {}; } })();
 function rememberArt(kind: string, urls: string[]) {
   artCache[kind] = [...urls, ...(artCache[kind] ?? []).filter((u) => !urls.includes(u))].slice(0, 12);
@@ -74,21 +75,32 @@ export function Boosters() {
     }); // replaced on each render so the handlers always see fresh state
   });
 
-  // feature real pictures of each pack's own theme; they rotate on the pack every few seconds
+  // each pack shows the pictures of its ~10 reference articles in turn (one request per pack,
+  // remembered for next time); the visible pack and its neighbours are served first
   useEffect(() => {
+    if (!ready) return;
     let alive = true;
-    const paint = (p: (typeof PACKS)[number]) => {
-      const st = stageRef.current; if (!st || !alive) return;
-      const urls = packPhotos(p.theme, FEATURE[p.kind] ?? 2, 6).map((c) => thumb(c.image, 500));
-      if (!urls.length) return;
-      st.setPhotos(p, urls);
-      rememberArt(p.kind, urls);
-    };
-    void fillPools().then(() => PACKS.filter((p) => !p.theme).forEach(paint));
-    // the selected theme and its neighbours are fetched ahead, so swiping never waits
+    const order = [0, 1, -1, ...PACKS.map((_, k) => k)].map((d, i) => (i < 3 ? (idx + d + PACKS.length) % PACKS.length : d));
+    const done = new Set<number>();
+    void (async () => {
+      for (const k of order) {
+        if (!alive || done.has(k)) continue;
+        done.add(k);
+        const p = PACKS[k];
+        if (fetchedArt.has(p.kind)) continue;
+        try {
+          const urls = await pictureUrls(PACK_REFERENCES[p.kind] ?? PACK_REFERENCES.classique);
+          fetchedArt.add(p.kind);
+          if (!alive) return;
+          stageRef.current?.setPhotos(p, urls);
+          rememberArt(p.kind, urls);
+        } catch { /* offline: the remembered pictures (if any) keep showing */ }
+      }
+    })();
+    // card pools for the visible theme and its neighbours, so opening never waits
     for (const d of [0, 1, -1]) {
       const p = PACKS[(idx + d + PACKS.length) % PACKS.length];
-      if (p.theme) void fillTheme(p.theme).then(() => paint(p));
+      if (p.theme) void fillTheme(p.theme);
     }
     return () => { alive = false; };
   }, [ready, idx]);
@@ -214,7 +226,7 @@ export function Boosters() {
       )}
       </div>
 
-      {phase === 'reveal' && <Reveal pulled={pulled} onDone={done} />}
+      {phase === 'reveal' && <Reveal pulled={pulled} onDone={done} accent={def.palette.ink} />}
     </section>
   );
 }

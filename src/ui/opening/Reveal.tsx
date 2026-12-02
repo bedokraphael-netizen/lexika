@@ -4,17 +4,21 @@ import { RARITY_COLORS, RARITY_NAMES } from '../../domain/rarity';
 import { cardOf } from '../../state/cards';
 import { Card } from '../components/Card';
 
-interface Props { pulled: PulledCard[]; onDone: (again: boolean) => void }
+interface Props { pulled: PulledCard[]; onDone: (again: boolean) => void; accent?: string }
+
+const SPARKS = Array.from({ length: 22 }, (_, i) => ({ a: `${(i * 360) / 22 + (i % 3) * 7}deg`, d: `${34 + (i % 5) * 9}vmin`, s: `${4 + (i % 4) * 2}px`, dl: `${(i % 6) * 25}ms` }));
 
 /**
  * Card-by-card reveal. The stack arrives face down; a tap turns the top card over (real 3D flip),
  * the rarity light blooms behind it, the next tap sends it away. Rare cards glow before turning.
  */
-export function Reveal({ pulled, onDone }: Props) {
+export function Reveal({ pulled, onDone, accent = '#8fd3ff' }: Props) {
   const [i, setI] = useState(0);
   const [flipped, setFlipped] = useState(false);
   const [summary, setSummary] = useState(false);
   const [dir, setDir] = useState(-1);
+  const [entering, setEntering] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setEntering(false), 1300); return () => clearTimeout(t); }, []);
   const cur = pulled[i];
   const card = cur ? cardOf(cur.id) : undefined;
   const flippedAt = useRef(0);
@@ -68,7 +72,8 @@ export function Reveal({ pulled, onDone }: Props) {
   if (summary) {
     const fresh = pulled.filter((p) => p.isNew).length;
     return (
-      <div class="reveal" role="dialog" aria-modal="true" aria-label="Contenu du booster">
+      <div class="reveal" role="dialog" aria-modal="true" aria-label="Contenu du booster" style={{ '--accent': accent }}>
+        <div class="portal" aria-hidden="true" />
         <div style="text-align:center">
           <h2 class="h1">Ton booster</h2>
           <p class="muted">{fresh ? `${fresh} nouvelle${fresh > 1 ? 's' : ''} carte${fresh > 1 ? 's' : ''} dans ta collection` : 'Que des doublons cette fois — recycle-les en WikiPièces'}</p>
@@ -91,7 +96,10 @@ export function Reveal({ pulled, onDone }: Props) {
 
   const r = card?.rarity ?? 0;
   return (
-    <div class="reveal" role="dialog" aria-modal="true" aria-label="Révélation des cartes" style={{ '--rc': RARITY_COLORS[r] }}>
+    <div class={`reveal ${entering ? 'entering' : ''}`} role="dialog" aria-modal="true" aria-label="Révélation des cartes" style={{ '--rc': RARITY_COLORS[r], '--accent': accent }}>
+      <div class="portal" aria-hidden="true" />
+      <div class="flash" aria-hidden="true" />
+      <div class="sparks" aria-hidden="true">{SPARKS.map((p) => <i style={{ '--a': p.a, '--d': p.d, '--s': p.s, '--dl': p.dl }} />)}</div>
       <div class="reveal-meta" aria-live="polite">
         {flipped && card ? (
           <>

@@ -206,12 +206,33 @@ h1, h2, h3 { margin: 0; font-family: var(--font-card); font-weight: 600; letter-
 .tear-track i { display: block; height: 100%; background: #fff; box-shadow: 0 0 12px #fff; }
 
 /* ---------- reveal ---------- */
-.reveal { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom));
-  background: radial-gradient(70% 55% at 50% 45%, rgba(34, 44, 110, 0.97), rgba(5, 6, 16, 0.99)); animation: fade-in 300ms var(--ease-out); }
+.reveal { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: calc(16px + var(--safe-top)) 16px calc(16px + var(--safe-bottom)); overflow: hidden; isolation: isolate; }
+/* entrance: a portal of light opens from the pack, a flash, sparks fly out, the stack lands */
+.reveal .portal { position: absolute; inset: 0; z-index: -1;
+  background: radial-gradient(70% 55% at 50% 45%, color-mix(in srgb, var(--accent) 28%, #1d2560) 0%, rgba(8, 10, 30, 0.98) 62%, #03040b 100%);
+  clip-path: circle(150% at 50% 58%); }
+.reveal.entering .portal { animation: portal 760ms cubic-bezier(.2,.8,.2,1) both; }
+@keyframes portal { from { clip-path: circle(0% at 50% 58%); } to { clip-path: circle(150% at 50% 58%); } }
+.reveal .flash { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0;
+  background: radial-gradient(40% 32% at 50% 55%, #fff 0%, color-mix(in srgb, var(--accent) 70%, white) 35%, transparent 75%); }
+.reveal.entering .flash { animation: flash 900ms ease-out both; }
+@keyframes flash { 0% { opacity: 0; transform: scale(.4); } 18% { opacity: 1; } 100% { opacity: 0; transform: scale(1.6); } }
+.reveal .sparks { position: absolute; left: 50%; top: 55%; width: 0; height: 0; z-index: 0; pointer-events: none; }
+.reveal .sparks i { position: absolute; width: var(--s); height: var(--s); margin: calc(var(--s) / -2); border-radius: 50%; opacity: 0;
+  background: #fff; box-shadow: 0 0 10px 2px color-mix(in srgb, var(--accent) 80%, white); }
+.reveal.entering .sparks i { animation: spark 1000ms cubic-bezier(.15,.7,.3,1) var(--dl) both; }
+@keyframes spark { 0% { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1.4); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); } }
+.reveal.entering .reveal-stack { animation: stack-in 900ms cubic-bezier(.2,1.25,.3,1) 120ms both; }
+@keyframes stack-in { from { opacity: 0; transform: translateY(26vh) scale(.32) rotateX(52deg) rotateZ(-6deg); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+.reveal.entering .reveal-meta, .reveal.entering .reveal-actions { animation: rise-in 500ms var(--ease-out) 620ms both; }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+.reveal-stack { perspective: 1200px; }
 .reveal-stack { position: relative; width: min(74vw, 46dvh, 380px); aspect-ratio: 63 / 88; }
 .reveal-slot { position: absolute; inset: 0; transition: transform 480ms cubic-bezier(.2,.9,.25,1), opacity 380ms var(--ease-out); will-change: transform; touch-action: none; }
 .reveal-slot.gone { transform: translate(calc(var(--dir, -1) * 135%), -8%) rotate(calc(var(--dir, -1) * 18deg)); opacity: 0; pointer-events: none; }
 .reveal-slot.under { transform: translateY(calc(var(--i) * 8px)) scale(calc(1 - var(--i) * 0.035)); }
+.reveal.entering .reveal-slot.under { animation: deal 700ms cubic-bezier(.2,1.2,.3,1) calc(200ms + var(--i) * 70ms) both; }
+@keyframes deal { from { transform: translateY(40px) rotate(calc(var(--i) * 4deg)) scale(.9); } }
 .reveal-slot.dragging { transition: none; }
 .reveal-slot .card { cursor: pointer; }
 .burst { position: absolute; inset: -40%; z-index: -1; pointer-events: none; opacity: 0; border-radius: 50%; will-change: transform, opacity;

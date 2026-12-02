@@ -41,7 +41,7 @@ with sync_playwright() as pw:
         p.mouse.up(); p.wait_for_timeout(350); shot('4-torn')
         p.wait_for_timeout(700); shot('5-emerge')
     if 'reveal' in steps:
-        p.wait_for_selector('.reveal', timeout=8000); p.wait_for_timeout(500); shot('6-reveal-back')
+        p.wait_for_selector('.reveal', timeout=8000); p.wait_for_timeout(120); shot('6-enter-a'); p.wait_for_timeout(250); shot('6-enter-b'); p.wait_for_timeout(1100); shot('6-reveal-back')
         for k in range(5):
             p.click('.reveal-slot:not(.gone):not(.under) button'); p.wait_for_timeout(1300); shot(f'7-reveal-{k}')
             p.click('.reveal-slot:not(.gone):not(.under) button'); p.wait_for_timeout(700)
