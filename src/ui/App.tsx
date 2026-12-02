@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'preact/hooks';
 import { save, toastMsg, unread, toast } from '../state/store';
 import { tickMarket } from '../state/market';
-import { fillPools } from '../wiki/pools';
+import { fillPools, fillTheme } from '../wiki/pools';
+import { THEMES } from '../domain/themes';
 import { ensureCards, getCard } from '../wiki/cache';
 import { Icon } from './components/Icon';
 import { Galaxy } from './components/Galaxy';
@@ -39,7 +40,9 @@ export function App() {
     if (ids.length) void ensureCards(ids);
   }, [ownedCount]);
   useEffect(() => {
-    void fillPools().then(() => tickMarket()).catch(() => {});
+    void fillPools().then(() => tickMarket()).catch(() => {})
+      // then, quietly, a first batch for every themed booster so none of them makes you wait
+      .then(async () => { for (const t of THEMES) await fillTheme(t.id, 1).catch(() => {}); });
     const iv = setInterval(() => tickMarket(), 15000);
     const off = () => toast('Hors ligne : ta collection reste disponible');
     const on = () => { toast('De retour en ligne'); void fillPools(); };

@@ -288,3 +288,78 @@
 /* ---------- loading skeleton ---------- */
 .card.skeleton .inner { background: linear-gradient(110deg, #20253d 30%, #2b3150 50%, #20253d 70%); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
 @keyframes shimmer { to { background-position: -150% 0; } }
+
+/* =====================================================================================
+ * THEMED FX (CardFx) — on the frame and around the picture, never over the text
+ * ===================================================================================== */
+.cfx { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; overflow: visible; filter: drop-shadow(0 0.3cqw 0.5cqw rgba(0, 0, 0, 0.35)); }
+.cfx * { transform-box: view-box; }
+.cfx .fx-sway { animation: fx-sway 5s ease-in-out infinite; }
+.cfx .fx-sway.rev { animation-direction: reverse; animation-delay: -2.5s; }
+@keyframes fx-sway { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+.cfx .fx-tw { animation: fx-tw 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.cfx .d2 { animation-delay: -0.6s; } .cfx .d3 { animation-delay: -1.2s; } .cfx .d4 { animation-delay: -1.8s; }
+@keyframes fx-tw { 0%, 100% { opacity: 0.25; transform: scale(0.55); } 50% { opacity: 1; transform: scale(1.15); } }
+.cfx .fx-pulse { animation: fx-pulse 2.2s ease-in-out infinite; }
+@keyframes fx-pulse { 50% { opacity: 0.15; } }
+.cfx .fx-flare { animation: fx-flare 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes fx-flare { 50% { transform: scale(1.35); opacity: 0.7; } }
+.cfx .fx-spin { animation: fx-spin 16s linear infinite; }
+.cfx .fx-spin.rev { animation-duration: 22s; animation-direction: reverse; }
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+.cfx .fx-ember { animation: fx-ember 3.4s ease-in infinite; }
+.cfx .fx-ember.d2 { animation-delay: -1.1s; } .cfx .fx-ember.d3 { animation-delay: -2.2s; }
+@keyframes fx-ember { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translateY(-40px); opacity: 0; } }
+.cfx .fx-dash { animation: fx-dash 3s linear infinite; }
+@keyframes fx-dash { to { stroke-dashoffset: -12; } }
+.cfx .fx-drop { animation: fx-drop 2.6s cubic-bezier(.3,1.6,.5,1) infinite; }
+@keyframes fx-drop { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-2px); } }
+.card.thumb .cfx, .card.thumb .cfx * { animation: none !important; }
+.card.thumb:hover .cfx .fx-sway, .card.thumb:hover .cfx .fx-tw, .card.thumb:hover .cfx .fx-spin { animation-play-state: running; }
+
+/* rarity logos next to the name, ex / MAX / MÉGA — little stickers, like a card-game mechanic logo */
+.c-logo {
+  flex: none; font-family: var(--font-display); font-size: 4.2cqw; line-height: 1; letter-spacing: 0.03em;
+  padding: 0.5cqw 1.5cqw 0.7cqw; border-radius: 1.4cqw; margin-right: 0.6cqw; transform: rotate(-5deg) translateY(-0.2cqw);
+  color: #fff; background: linear-gradient(180deg, #4e6bff, #1b2a8f); text-shadow: 0 0.25cqw 0 rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 0 0.35cqw #fff, 0 0.5cqw 1cqw rgba(0, 0, 0, 0.45);
+}
+.c-logo.l4 { color: #2a0f2a; text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.6); background: linear-gradient(100deg, #ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff); }
+.c-logo.l5 { color: #3a2404; text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.6); background: linear-gradient(180deg, #fff1b8, #ffcf5a 55%, #c58b16); box-shadow: 0 0 0 0.35cqw #fff6d6, 0 0 1.6cqw rgba(255, 207, 90, 0.9); }
+
+/* etched texture on super rare and above (moves with the light) */
+.r3 .foil, .r4 .foil, .r5 .foil { background-image:
+  repeating-linear-gradient(calc(45deg + var(--px) * 0.2deg), rgba(255, 255, 255, 0.1) 0 0.22cqw, transparent 0.22cqw 0.75cqw),
+  radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.95) 0 0.25cqw, transparent 0.5cqw),
+  radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.75) 0 0.2cqw, transparent 0.45cqw),
+  radial-gradient(circle at 40% 80%, rgba(255, 255, 255, 0.85) 0 0.18cqw, transparent 0.4cqw),
+  linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.5) 45%, transparent 70%);
+  background-size: auto, 7cqw 7cqw, 9cqw 9cqw, 5cqw 5cqw, 300% 300%;
+  background-position: 0 0, 0 0, 0 0, 0 0, calc(var(--mx) * 1.6) calc(var(--my) * 1.6);
+}
+
+/* depth: in the big view the picture sits *behind* the window and shifts against the tilt */
+.card.full .c-art .img img { transform: translate(calc((var(--px) - 50) * -0.055cqw), calc((var(--py) - 50) * -0.055cqw)) scale(1.06); }
+.card.full .c-art .img .img-back { transform: translate(calc((var(--px) - 50) * -0.055cqw), calc((var(--py) - 50) * -0.055cqw)) scale(1.3); }
+
+/* floating particles, in real 3D in front of the card */
+.fx3d { position: absolute; inset: -8%; pointer-events: none; transform-style: preserve-3d; transition: opacity 300ms; }
+.card.flipped .fx3d { opacity: 0; }
+.fx3d i {
+  position: absolute; display: block; font-style: normal; line-height: 1; color: #fff; font-family: var(--font-display); font-size: 4.2cqw;
+  text-shadow: 0 0 1.5cqw var(--tc), 0 0 0.5cqw #fff;
+  transform: translateZ(var(--z)) rotate(var(--r));
+  animation: fx3d-float var(--d) ease-in-out var(--dl) infinite; will-change: transform;
+}
+@keyframes fx3d-float {
+  0%, 100% { transform: translateZ(var(--z)) translateY(0) rotate(var(--r)); opacity: 0.95; }
+  50% { transform: translateZ(calc(var(--z) + 14px)) translateY(-5cqw) rotate(calc(var(--r) + 40deg)); opacity: 0.55; }
+}
+.fx3d.t-sport i { width: 2cqw; height: 1cqw; background: var(--tc); border-radius: 0.2cqw; box-shadow: 0 0 1cqw rgba(255,255,255,.6); }
+.fx3d.t-sport i:nth-child(2n) { background: #fff; }
+.fx3d.t-nature i { width: 2.8cqw; height: 1.6cqw; background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 70%, white), var(--tc)); border-radius: 0 100% 0 100%; }
+.fx3d.t-science i, .fx3d.t-lieu i { width: 1.3cqw; height: 1.3cqw; border-radius: 50%; background: #fff; box-shadow: 0 0 1.4cqw 0.4cqw var(--tc); }
+.fx3d.t-histoire i { width: 1.1cqw; height: 1.1cqw; border-radius: 50%; background: #ffcf7a; box-shadow: 0 0 1.4cqw 0.5cqw #ff8a2a; }
+.fx3d.t-culture i { color: #fff8d0; }
+.fx3d.gold i { color: #ffd35a; text-shadow: 0 0 1.5cqw #ffb800; }
+.fx3d.gold.t-sport i, .fx3d.gold.t-nature i, .fx3d.gold.t-science i, .fx3d.gold.t-lieu i, .fx3d.gold.t-histoire i { background: linear-gradient(135deg, #fff1b8, #ffcf5a 60%, #c58b16); box-shadow: 0 0 1.4cqw rgba(255, 200, 80, 0.9); }

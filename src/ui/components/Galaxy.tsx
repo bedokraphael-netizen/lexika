@@ -87,8 +87,8 @@ export const Galaxy = memo(function Galaxy() {
       if (Math.abs(c.clientWidth - lastW) < 80 && Math.abs(c.clientHeight - lastH) < 160 && lastW) return;
       lastW = c.clientWidth; lastH = c.clientHeight; paint(c);
     };
-    const idle = (window as unknown as { requestIdleCallback?: (f: () => void) => number }).requestIdleCallback;
-    idle ? idle(redraw) : setTimeout(redraw, 0);
+    const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    if (idle) idle(redraw, { timeout: 250 }); else setTimeout(redraw, 0);
     const onResize = () => { clearTimeout(t); t = window.setTimeout(redraw, 250); };
     addEventListener('resize', onResize);
     return () => { removeEventListener('resize', onResize); clearTimeout(t); };

@@ -6,6 +6,7 @@ import { cardBlurb } from '../../wiki/text';
 import { TYPES, cardType, type CardType } from '../../domain/cardType';
 import { attachTilt } from '../tilt';
 import { Img } from './Img';
+import { CardFx, Fx3D } from './CardFx';
 
 export interface CardProps {
   card?: CardData;
@@ -102,6 +103,7 @@ function Front({ card, shiny, px, eager, type }: { card: CardData; shiny: boolea
         <header class="c-head">
           <span class="c-type" title={TYPES[type].name}><svg viewBox="0 0 24 24" aria-hidden="true">{card.rarity === 5 ? CROWN : GLYPH[type]}</svg></span>
           <span class={`c-title ${titleClass(card.title)}`}>{card.title}</span>
+          {card.rarity >= 3 && <span class={`c-logo l${card.rarity}`} aria-hidden="true">{card.rarity === 3 ? 'ex' : card.rarity === 4 ? 'MAX' : 'MÉGA'}</span>}
           <span class="c-views">
             {shiny && <span class="shiny-star" aria-label="Brillante">✦</span>}
             <small>vues</small><b>{formatViews(card.views)}</b>
@@ -147,8 +149,10 @@ export const Card = memo(function Card({ card, shiny = false, variant = 'thumb',
           {variant === 'full' && <div class="card-edge" />}
           <div class="face front">
             {card ? <Front card={card} shiny={shiny} px={px} eager={eager} type={type} /> : <div class="frame"><div class="inner" /></div>}
+            {card && <CardFx type={type} rarity={r} color={t.color} dark={t.dark} />}
             <div class="glare" />
           </div>
+          {variant === 'full' && card && <Fx3D type={type} rarity={r} />}
           {(variant === 'full' || flipped) && <div class="face back"><CardBack /><div class="glare" /></div>}
         </div>
       </div>

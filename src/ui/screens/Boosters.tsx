@@ -43,6 +43,8 @@ export function Boosters() {
   const phaseRef = useRef(phase); phaseRef.current = phase;
   const idxRef = useRef(idx); idxRef.current = idx;
   const [ready, setReady] = useState(false);
+  const [waiting, setWaiting] = useState(false);
+  const cardsReady = useRef<Promise<void>>(Promise.resolve());
   const def = PACKS[idx];
   const res = reserveState();
   const s = save.value;
@@ -124,23 +126,27 @@ export function Boosters() {
   async function start() {
     const err = canOpen(def.kind);
     if (err) { toast(err); return; }
-    const have = () => (def.theme ? themeTotal(def.theme) : poolTotal());
-    if (have() < def.size + 2) {
-      setPhase('loading');
-      try { await (def.theme ? fillTheme(def.theme, 4) : fillPools(4)); } catch { /* handled below */ }
-      if (have() < def.size) { setPhase('idle'); toast('Wikipédia ne répond pas. Vérifie ta connexion et réessaie.'); return; }
-    }
+    // open mode starts at once; if the cards are still on their way, they are fetched while
+    // the player tears the strip (onTorn waits for them only if really needed)
+    if (have() < def.size + 2) cardsReady.current = (def.theme ? fillTheme(def.theme, 4) : fillPools(4)).catch(() => {});
+    else cardsReady.current = Promise.resolve();
     setTear(0);
     if (!stageRef.current) { await onTorn(); return; }
     stageRef.current.setMode('open');
     setPhase('open');
   }
+  const have = () => (def.theme ? themeTotal(def.theme) : poolTotal());
 
   async function onTorn() {
+    if (have() < def.size) {
+      setWaiting(true);
+      await Promise.race([cardsReady.current, new Promise((r) => setTimeout(r, 12000))]);
+      setWaiting(false);
+      if (have() < def.size) { toast('Wikipédia ne répond pas. Vérifie ta connexion et réessaie.'); stageRef.current?.setMode('idle'); setPhase('idle'); return; }
+    }
     let got: PulledCard[];
     try { got = openPack(def.kind); }
     catch (e) { toast(e instanceof OpenError ? e.message : 'Ouverture impossible'); stageRef.current?.setMode('idle'); setPhase('idle'); return; }
-    // warm the image cache while the cards rise out of the pack
     // download and decode every picture while the cards rise out of the pack, so each one is
     // ready (no pop-in, no decode hitch) when it is turned over
     const decoded = Promise.all(got.map((p) => {
@@ -188,11 +194,11 @@ export function Boosters() {
             <div class="hint glass" aria-live="polite">{tear > 0 ? 'Continue jusqu’au bout…' : 'Glisse le long du haut pour ouvrir  →'}</div>
           </>
         )}
-        {phase === 'loading' && <div class="hint glass row"><span class="spinner" /> Les cartes arrivent de Wikipédia…</div>}
+        {(phase === 'loading' || waiting) && <div class="hint glass row"><span class="spinner" /> Les cartes arrivent de Wikipédia…</div>}
       </div>
 
       <div class="booster-side">
-      {phase === 'open' ? (
+      {phase === 'emerge' ? <div style="height:56px" /> : phase === 'open' ? (
         <div class="row" style="margin-top:8px">
           <button class="btn" onClick={() => stageRef.current?.autoTear()}>Ouvrir d’un geste</button>
         </div>

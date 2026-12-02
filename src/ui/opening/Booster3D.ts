@@ -118,7 +118,7 @@ interface Built {
   enter?: { t: number; dir: number } | null; leaving?: { t: number; dir: number } | null;
   /** Two photo layers over the picture window, cross-faded when the featured picture changes. */
   heroes: [THREE.Mesh, THREE.Mesh]; shown: number; hasPhoto: boolean;
-  urls: string[]; urlIdx: number; lastSwap: number; busy: boolean; fade: { t: number } | null; alpha: number;
+  urls: string[]; urlIdx: number; lastSwap: number; busy: boolean; fade: { t: number } | null; alpha: number; compiled?: boolean;
 }
 const PHOTO_EVERY = 6500;
 const HERO_W = (HERO.w / TX) * W, HERO_H = (HERO.h / TY) * H;
@@ -146,6 +146,7 @@ export class BoosterStage {
   private leavers: Built[] = [];
   private handlers: Partial<Record<StageEvent, (v?: number) => void>> = {};
   private mode: 'idle' | 'open' = 'idle';
+  private camTarget = 4.2; private camInit = false; private lastTear = -1; private roomy = false;
   private yaw = 0; private vyaw = 0; private pitch = 0;
   private tear = 0; private torn = 0; private emergeT = -1; private emergeRes: (() => void) | null = null;
   private autoT: { t: number; from: number } | null = null;
@@ -203,11 +204,12 @@ export class BoosterStage {
     this.camera.aspect = w / h; this.fit(); this.camera.updateProjectionMatrix();
   }
   private fit() {
-    const a = this.camera.aspect, need = this.mode === 'open' ? 2.1 : 1.95;
+    const a = this.camera.aspect, need = this.roomy ? 3.1 : this.mode === 'open' ? 2.1 : 1.95;
     const fov = (this.camera.fov * Math.PI) / 180;
     let d = need / 2 / Math.tan(fov / 2);
     if (a < (W * 1.3) / need) d = (d * ((W * 1.3) / need)) / a;
-    this.camera.position.z = Math.max(3.4, d + 0.1);
+    this.camTarget = Math.max(3.4, d + 0.1);
+    if (!this.camInit) { this.camInit = true; this.camera.position.z = this.camTarget; }
   }
 
   private build(def: PackDef): Built {
@@ -242,7 +244,7 @@ export class BoosterStage {
     strip.add(sF, sB); pivot.add(strip); g.add(pivot);
     const cb = cardBackTexture(); const cards = new THREE.Group();
     for (let i = 0; i < def.size; i++) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.174), new THREE.MeshStandardMaterial({ map: cb, roughness: 0.4, metalness: 0.15, side: THREE.DoubleSide, transparent: true }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.174), new THREE.MeshPhysicalMaterial({ map: cb, roughness: 0.28, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 0.35, iridescenceIOR: 1.3, envMapIntensity: 1.3, side: THREE.DoubleSide, transparent: true }));
       m.position.set(0, -0.2, 0.012 - i * 0.006); cards.add(m);
     }
     cards.visible = false; g.add(cards);
@@ -307,21 +309,44 @@ export class BoosterStage {
   setPack(def: PackDef, dir = 0) {
     const o = this.build(def);
     if (this.cur && this.cur !== o) { const old = this.cur; old.leaving = { t: 0, dir: dir || 1 }; this.leavers = this.leavers.filter((x) => x !== o); this.leavers.push(old); }
-    if (this.cur !== o) { this.scene.add(o.g); o.enter = { t: 0, dir }; o.leaving = null; }
+    if (this.cur !== o) {
+      this.scene.add(o.g); o.enter = { t: 0, dir }; o.leaving = null;
+      if (!o.compiled) {
+        // compile every shader of this pack now (cards and photo layers included), so the
+        // first tear / fan-out never stalls on a shader compile
+        o.compiled = true;
+        const prev = [o.cards.visible, ...o.heroes.map((h) => h.visible)];
+        o.cards.visible = true; o.heroes.forEach((h) => { h.visible = true; });
+        try { this.renderer.compile(this.scene, this.camera); } catch { /* best effort */ }
+        o.cards.visible = prev[0]; o.heroes.forEach((h, i) => { h.visible = prev[i + 1]; });
+      }
+    }
     this.cur = o; this.resetPack(o);
     (this.dust.material as THREE.PointsMaterial).color = new THREE.Color(def.palette.ink);
     this.kick();
   }
-  private resetPack(o: Built) {
-    this.tear = 0; this.torn = 0; this.emergeT = -1; this.autoT = null;
+  private resetPack(o: Built, keepPose = false) {
+    this.tear = 0; this.torn = 0; this.emergeT = -1; this.autoT = null; this.roomy = false; this.fit();
     o.pivot.position.set(0, TEAR + L / 2, 0); o.pivot.rotation.set(0, 0, 0); o.strip.visible = true; o.cards.visible = false;
-    o.g.visible = true; o.g.position.set(0, 0, 0); o.g.rotation.set(0, 0, 0); o.g.scale.setScalar(1);
+    if (!keepPose || !o.g.visible) { o.g.position.set(0, 0, 0); o.g.rotation.set(0, 0, 0); o.g.scale.setScalar(1); }
+    o.g.visible = true;
     o.mats.forEach((m) => fade(m, 1)); o.alpha = 1;
     o.cards.position.set(0, 0, 0);
     o.cards.children.forEach((m, i) => { m.position.set(0, -0.2, 0.012 - i * 0.006); m.rotation.set(0, 0, 0); });
-    this.deform(o, 0); this.yaw = 0; this.vyaw = 0;
+    this.deform(o, 0); this.lastTear = 0; this.vyaw = 0;
+    if (!keepPose) this.yaw = 0;
   }
-  setMode(m: 'idle' | 'open') { this.mode = m; this.fit(); this.camera.updateProjectionMatrix(); if (this.cur) this.resetPack(this.cur); this.kick(); }
+  /** Switches between turntable and opening; pose and camera glide there instead of jumping. */
+  setMode(m: 'idle' | 'open') {
+    const wasHidden = this.cur ? !this.cur.g.visible : false;
+    this.mode = m; this.fit();
+    if (this.cur) {
+      this.resetPack(this.cur, true);
+      if (m === 'open') this.yaw = Math.atan2(Math.sin(this.yaw), Math.cos(this.yaw)); // shortest way back to the front
+      if (m === 'idle' && wasHidden) this.cur.enter = { t: 0, dir: 0 };
+    }
+    this.kick();
+  }
 
   private bindPointer() {
     const c = this.canvas;
@@ -356,7 +381,7 @@ export class BoosterStage {
   autoTear() { if (this.torn || this.autoT) return; this.autoT = { t: 0, from: this.tear }; this.kick(); }
   private finishTear() { if (this.torn) return; this.tear = 1; this.torn = 0.0001; this.emit('torn'); navigator.vibrate?.(18); }
   emerge(): Promise<void> {
-    return new Promise((res) => { this.emergeT = 0; this.emergeRes = res; if (this.cur) this.cur.cards.visible = true; this.kick(); });
+    return new Promise((res) => { this.emergeT = 0; this.emergeRes = res; this.roomy = true; this.fit(); if (this.cur) this.cur.cards.visible = true; this.kick(); });
   }
 
   /**
@@ -402,6 +427,8 @@ export class BoosterStage {
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
     const t = (now - this.t0) / 1000;
     const float = this.reduced ? 0 : 1;
+    const k = 1 - Math.exp(-dt * 7);
+    this.camera.position.z += (this.camTarget - this.camera.position.z) * k;
     const o = this.cur;
     if (o) {
       if (o.enter) { o.enter.t += dt * 2.6; const e = ease(o.enter.t); o.g.position.x = (1 - e) * 2.2 * o.enter.dir; o.g.scale.setScalar(0.7 + 0.3 * e); if (o.enter.t >= 1) o.enter = null; }
@@ -416,14 +443,17 @@ export class BoosterStage {
         o.g.rotation.z = Math.sin(t * 0.6) * 0.04 * float;
         if (!o.enter) o.g.position.y = Math.sin(t * 1.3) * 0.06 * float;
       } else {
-        o.g.rotation.y = Math.sin(t * 0.8) * 0.06 * (1 - this.tear) * float;
-        o.g.rotation.x = -0.05 + Math.sin(t) * 0.02 * float; o.g.rotation.z = 0;
-        o.g.position.y += (0 - o.g.position.y) * 0.1;
+        this.yaw += (0 - this.yaw) * k;
+        const ty = this.yaw + Math.sin(t * 0.8) * 0.06 * (1 - this.tear) * float;
+        o.g.rotation.y += (ty - o.g.rotation.y) * k * 1.5;
+        o.g.rotation.x += (-0.05 + Math.sin(t) * 0.02 * float - o.g.rotation.x) * k;
+        o.g.rotation.z += (0 - o.g.rotation.z) * k;
+        if (this.emergeT < 0) o.g.position.y += (0 - o.g.position.y) * k;
         if (this.autoT) {
           this.autoT.t += dt * 1.5; this.tear = this.autoT.from + (1 - this.autoT.from) * ease(this.autoT.t); this.emit('tearing', this.tear);
           if (this.autoT.t >= 1) { this.autoT = null; this.finishTear(); }
         }
-        if (this.torn < 0.2) this.deform(o, this.tear);
+        if (this.torn < 0.2 && this.tear !== this.lastTear) { this.deform(o, this.tear); this.lastTear = this.tear; }
         if (this.torn > 0) {
           // the rolled strip keeps rolling and rises away
           this.torn = Math.min(1, this.torn + dt * 1.1);
@@ -434,17 +464,23 @@ export class BoosterStage {
           if (this.torn >= 1) o.strip.visible = false;
         }
         if (this.emergeT >= 0) {
-          // cards slide up out of the pack, the pack sinks away, the stack comes to the viewer
-          this.emergeT = Math.min(1, this.emergeT + dt * 0.9); const e = this.emergeT;
-          const rise = ease(e / 0.5), come = sm((e - 0.4) / 0.6);
+          // the cards slide out, fan around the pack catching the light, then gather toward the viewer
+          this.emergeT = Math.min(1, this.emergeT + dt * 0.62); const e = this.emergeT;
+          const rise = ease(e / 0.32), fan = sm((e - 0.24) / 0.3) * (1 - sm((e - 0.62) / 0.3)), come = sm((e - 0.6) / 0.4);
+          const n = o.cards.children.length;
           o.cards.children.forEach((m, i) => {
-            m.position.y = -0.2 + rise * 0.95 - come * 0.75;
-            m.position.z = 0.012 - i * 0.006 + come * 1.1;
-            m.rotation.z = (i - 2) * 0.02 * (1 - come);
+            const th = (i - (n - 1) / 2) * 0.34;
+            const wob = Math.sin(t * 2 + i) * 0.03 * fan;
+            m.position.x = Math.sin(th) * 0.95 * fan;
+            m.position.y = -0.2 + rise * 0.95 + (Math.cos(th) - 1) * 0.5 * fan - come * 0.75 + wob;
+            m.position.z = 0.012 - i * 0.006 + fan * (0.25 + Math.abs(th) * -0.15) + come * 1.15;
+            m.rotation.z = -th * 0.85 * fan + (i - 2) * 0.012 * (1 - fan) * (1 - come);
+            m.rotation.y = th * 0.55 * fan + Math.sin(t * 1.6 + i) * 0.12 * fan;
+            m.rotation.x = -0.15 * fan;
           });
-          o.g.position.y = -come * 1.6;
-          o.cards.position.y = come * 1.6;
-          o.alpha = 1 - sm((e - 0.35) / 0.4);
+          o.g.position.y = -come * 1.6 - fan * 0.15;
+          o.cards.position.y = come * 1.6 + fan * 0.15;
+          o.alpha = 1 - sm((e - 0.3) / 0.35);
           [o.mats[0], o.mats[1], o.mats[4]].forEach((m) => fade(m, o.alpha));
           if (e >= 1 && this.emergeRes) { o.g.visible = false; const r = this.emergeRes; this.emergeRes = null; r(); }
         }
