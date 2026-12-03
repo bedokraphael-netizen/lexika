@@ -6,6 +6,10 @@ import { THEMES } from '../domain/themes';
 import { ensureCards, getCard } from '../wiki/cache';
 import { Icon } from './components/Icon';
 import { Galaxy } from './components/Galaxy';
+import { Avatar } from './components/Avatar';
+import { Friend } from './screens/Friend';
+import { InstallHint } from './components/InstallHint';
+import { connect } from '../social/net';
 import { Logo } from './components/Logo';
 import { scrollRoot } from './components/VirtualGrid';
 import { go, openSheet, sheets, tab, type Tab } from './router';
@@ -38,6 +42,8 @@ export function App() {
   useEffect(() => { scrollRoot.el = main.current; }, []);
   useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [t]);
   useEffect(() => { document.documentElement.dataset.motion = s.settings.reduceMotion ? 'reduce' : ''; }, [s.settings.reduceMotion]);
+  // online play (friends, gifts, trades): connects quietly in the background
+  useEffect(() => { const t = setTimeout(() => void connect(), 1200); return () => clearTimeout(t); }, []);
   // owned cards: IndexedDB first, then Wikipedia for anything missing or stale
   const ownedCount = Object.keys(s.col).length;
   useEffect(() => {
@@ -66,7 +72,7 @@ export function App() {
         <button class="icon-btn" onClick={() => openSheet({ kind: 'notes' })} aria-label={`Notifications${unread.value ? `, ${unread.value} non lues` : ''}`}>
           <Icon name="bell" />{unread.value > 0 && <span class="badge">{unread.value > 9 ? '9+' : unread.value}</span>}
         </button>
-        <button class="icon-btn" onClick={() => openSheet({ kind: 'profile' })} aria-label="Profil"><span class="avatar">{(s.name || 'L')[0].toUpperCase()}</span></button>
+        <button class="icon-btn" onClick={() => openSheet({ kind: 'profile' })} aria-label="Profil"><Avatar name={s.name || 'L'} src={s.avatar} me /></button>
       </header>
 
       <main class="main" ref={main} id="main" data-dir={dir}>
@@ -77,6 +83,7 @@ export function App() {
         {t === 'shop' && <Shop />}
       </main>
 
+      <InstallHint />
       <nav class="tabbar glass" role="tablist" aria-label="Navigation">
         {TABS.map((x) => (
           <button class={`tab ${x.id === 'boosters' ? 'center' : ''}`} role="tab" aria-selected={t === x.id} onClick={() => go(x.id)} key={x.id}>
@@ -94,6 +101,7 @@ export function App() {
           case 'notes': return <Notes key={i} top={top} />;
           case 'search': return <Search key={i} top={top} q={sh.q} />;
           case 'forge': return <Forge key={i} top={top} />;
+          case 'friend': return <Friend key={`f${sh.id}`} id={sh.id} top={top} />;
         }
       })}
 

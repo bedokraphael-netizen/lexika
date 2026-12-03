@@ -8,6 +8,7 @@ export interface TiltOptions { max?: number; idle?: boolean; scale?: number }
 interface Spring { rest?: boolean; el: HTMLElement; x: number; y: number; vx: number; vy: number; tx: number; ty: number; g: number; vg: number; tg: number; max: number; idle: boolean; t0: number }
 
 const springs = new Set<Spring>();
+let gyroOn = false;
 let raf = 0;
 let last = 0;
 const reduced = () => document.documentElement.dataset.motion === 'reduce' || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,7 +18,7 @@ function step(now: number) {
   last = now;
   let awake = false;
   for (const s of springs) {
-    if (s.idle && s.tg === 0) {
+    if (s.idle && s.tg === 0 && !gyroOn) {
       const t = (now - s.t0) / 1000;
       s.tx = Math.sin(t * 0.7) * 0.35;
       s.ty = Math.cos(t * 0.55) * 0.25;
@@ -25,11 +26,12 @@ function step(now: number) {
     const k = 120, c = 2 * Math.sqrt(k) * 0.82;
     s.vx += ((s.tx - s.x) * k - s.vx * c) * dt; s.x += s.vx * dt;
     s.vy += ((s.ty - s.y) * k - s.vy * c) * dt; s.y += s.vy * dt;
-    s.vg += ((s.tg - s.g) * k - s.vg * c) * dt; s.g += s.vg * dt;
-    const moving = s.idle || Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) + Math.abs(s.tg - s.g) > 0.001 || Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.vg) > 0.001;
+    const tg = s.tg || (gyroOn ? 0.6 : 0);
+    s.vg += ((tg - s.g) * k - s.vg * c) * dt; s.g += s.vg * dt;
+    const moving = s.idle || Math.abs(s.tx - s.x) + Math.abs(s.ty - s.y) + Math.abs(tg - s.g) > 0.001 || Math.abs(s.vx) + Math.abs(s.vy) + Math.abs(s.vg) > 0.001;
     if (!moving) {
       if (s.rest) continue; // already written at rest: touch nothing, no style recalc
-      s.x = s.tx; s.y = s.ty; s.g = s.tg; s.rest = true;
+      s.x = s.tx; s.y = s.ty; s.g = tg; s.rest = true;
     } else { s.rest = false; awake = true; }
     const st = s.el.style;
     st.setProperty('--rx', `${(-s.y * s.max).toFixed(2)}deg`);
@@ -65,7 +67,7 @@ export function attachTilt(el: HTMLElement, opts: TiltOptions = {}): () => void 
   el.addEventListener('pointerdown', move);
   el.addEventListener('pointerleave', leave);
   el.addEventListener('pointercancel', leave);
-  const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') leave(); };
+  const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') { leave(); enableGyro(); } };
   el.addEventListener('pointerup', up);
   wake();
   return () => {
@@ -82,4 +84,29 @@ export function attachTilt(el: HTMLElement, opts: TiltOptions = {}): () => void 
 export function nudgeAll(x: number, y: number) {
   for (const s of springs) { if (s.tg === 0) { s.tx = x; s.ty = y; } }
   wake();
+}
+
+const clamp1 = (v: number) => Math.max(-1, Math.min(1, v));
+let asked = false;
+/**
+ * Phones: tilting the phone tilts the cards (light, reflections and 3D badges follow). iOS only
+ * allows it after a tap, so it is requested the first time the player touches a card.
+ */
+export function enableGyro() {
+  if (asked || typeof DeviceOrientationEvent === 'undefined' || !matchMedia('(pointer: coarse)').matches || reduced()) return;
+  asked = true;
+  const start = () => {
+    let b0: number | null = null, g0: number | null = null, lastT = 0;
+    addEventListener('deviceorientation', (e) => {
+      if (e.beta == null || e.gamma == null) return;
+      const now = performance.now(); if (now - lastT < 14) return; lastT = now;
+      b0 ??= e.beta; g0 ??= e.gamma;
+      b0 += (e.beta - b0) * 0.02; g0 += (e.gamma - g0) * 0.02; // the rest pose slowly follows how the phone is held
+      gyroOn = true;
+      nudgeAll(clamp1((e.gamma - g0) / 18), clamp1((e.beta - b0) / 18));
+    }, { passive: true });
+  };
+  const ask = (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> }).requestPermission;
+  if (typeof ask === 'function') ask.call(DeviceOrientationEvent).then((r) => { if (r === 'granted') start(); }).catch(() => {});
+  else start();
 }

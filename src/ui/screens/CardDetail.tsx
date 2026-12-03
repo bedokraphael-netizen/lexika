@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { RARITY_COLORS, RARITY_NAMES, RECYCLE_VALUE, formatViews } from '../../domain/rarity';
 import { recycle, save, setOwned, toast, toggleVitrine } from '../../state/store';
 import { MARKET_VALUE, listCard } from '../../state/market';
+import { connect, sellToPlayers, socialEnabled } from '../../social/net';
 import { useCard } from '../../state/cards';
 import { articleUrl } from '../../wiki/api';
 import { Card } from '../components/Card';
@@ -107,6 +108,14 @@ export function CardDetail({ id, top, rect }: { id: number; top: boolean; rect?:
               <label class="field grow"><span class="coin" /><input inputMode="numeric" placeholder={`Prix (ex. ${avg})`} value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value.replace(/\D/g, ''))} aria-label="Prix de vente" /></label>
               <button class="btn" type="submit" disabled={!price || o.locked}>Vendre</button>
             </form>
+            {socialEnabled && <button class="btn small block" style="margin-top:10px" disabled={!price || o.locked} onClick={async () => {
+              const p = Math.floor(Number(price));
+              if (!confirm(`Mettre « ${card?.title} » en vente aux joueurs pour ${p.toLocaleString('fr-FR')} WikiPièces ? Elle reste en vente jusqu’à ce qu’un joueur l’achète ou que tu la retires.`)) return;
+              await connect();
+              const err = await sellToPlayers(id, p);
+              toast(err ?? 'En vente sur le marché des joueurs');
+              if (!err) { setPrice(''); if (!save.value.col[id]) closeSheet(); }
+            }}><Icon name="social" />Vendre aux joueurs</button>}
             <p class="dim" style="font-size:13px;margin:8px 0 0">Commission de 5 %. Une carte trop chère risque de ne pas trouver preneur.</p>
           </div>
         </>

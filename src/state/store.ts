@@ -20,7 +20,7 @@ export const PACKS: PackDef[] = [
 export interface Stats { packs: number; cards: number; byR: number[]; recycled: number; forged: number; shiny: number; bids: number; won: number; sold: number; searches: number; daily: number }
 export interface Listing { key: string; cardId: number; shiny: boolean; price: number; endsAt: number }
 export interface Save {
-  v: 3; name: string; created: number; coins: number;
+  v: 3; name: string; avatar: string; created: number; coins: number;
   reserve: { n: number; at: number };
   col: Record<number, OwnedCard>;
   folders: string[]; vitrine: number[];
@@ -34,7 +34,7 @@ export interface Save {
 
 const KEY = 'lexika:v3';
 const fresh = (): Save => ({
-  v: 3, name: '', created: Date.now(), coins: 600,
+  v: 3, name: '', avatar: '', created: Date.now(), coins: 600,
   reserve: { n: RESERVE_MAX, at: Date.now() },
   col: {}, folders: [], vitrine: [],
   st: { packs: 0, cards: 0, byR: [0, 0, 0, 0, 0, 0], recycled: 0, forged: 0, shiny: 0, bids: 0, won: 0, sold: 0, searches: 0, daily: 0 },
@@ -64,6 +64,26 @@ function persist() {
   clearTimeout(timer);
   timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(save.value)); } catch { /* quota: keep playing in memory */ } }, 300);
 }
+/** Writes the save to the device right now (used after cards cross between players). */
+export function flush() { clearTimeout(timer); try { localStorage.setItem(KEY, JSON.stringify(save.value)); } catch { /* ignore */ } }
+
+/** Takes one copy of a card out of the collection (to give, trade or sell it). */
+export function takeOne(s: Save, id: number): { shiny: boolean } | string {
+  const x = s.col[id];
+  if (!x || x.n <= 0) return 'Tu n’as pas cette carte';
+  if (x.locked) return 'Cette carte est verrouillée';
+  const shiny = x.shiny > 0 && x.shiny >= x.n;
+  x.n--; if (shiny) x.shiny--;
+  x.shiny = Math.min(x.shiny, x.n);
+  if (x.n <= 0) { delete s.col[id]; s.vitrine = s.vitrine.filter((v) => v !== id); }
+  return { shiny };
+}
+/** Puts one copy of a card into the collection. */
+export function giveOne(s: Save, id: number, shiny: boolean) {
+  const o = s.col[id];
+  s.col[id] = o ? { ...o, n: o.n + 1, shiny: o.shiny + (shiny ? 1 : 0) } : { n: 1, shiny: shiny ? 1 : 0, firstAt: Date.now(), locked: false, fav: false, folder: '' };
+}
+
 /** Mutate a draft of the save; subscribers re-render once. */
 export function update(fn: (s: Save) => void) {
   const s = structuredClone(save.value);

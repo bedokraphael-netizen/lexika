@@ -1,3 +1,4 @@
+import { Avatar, photoToAvatar } from '../components/Avatar';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { PulledCard, Rarity } from '../../domain/types';
 import { RARITY_COLORS, RARITY_NAMES } from '../../domain/rarity';
@@ -17,7 +18,7 @@ import { Sheet } from '../components/Sheet';
 import { Img } from '../components/Img';
 import { openSheet } from '../router';
 import { Reveal } from '../opening/Reveal';
-import { score } from './Social';
+import { scoreOf } from '../../state/score';
 
 /* ---------------- Missions: welcome week ---------------- */
 export function Missions({ top }: { top: boolean }) {
@@ -92,7 +93,15 @@ export function Profile({ top }: { top: boolean }) {
   return (
     <Sheet title="Profil" top={top}>
       <form class="row" onSubmit={(e) => { e.preventDefault(); setName(name.trim().slice(0, 24)); toast('Pseudo enregistré'); }}>
-        <span class="avatar" style="width:52px;height:52px;font-size:22px">{(s.name || 'L')[0].toUpperCase()}</span>
+        <label class="avatar-pick" aria-label="Changer ma photo de profil">
+          <Avatar name={s.name || 'L'} src={s.avatar} size={60} me />
+          <span class="avatar-edit"><Icon name="camera" /></span>
+          <input type="file" accept="image/*" onChange={async (e) => {
+            const f = (e.target as HTMLInputElement).files?.[0]; if (!f) return;
+            try { const url = await photoToAvatar(f); update((x) => { x.avatar = url; }); toast('Photo de profil mise à jour'); }
+            catch { toast('Impossible de lire cette photo'); }
+          }} />
+        </label>
         <label class="field grow"><input value={name} placeholder="Ton pseudo" maxLength={24} onInput={(e) => setN((e.target as HTMLInputElement).value)} aria-label="Pseudo" /></label>
         <button class="btn" type="submit" disabled={name.trim() === s.name}>OK</button>
       </form>
@@ -124,7 +133,7 @@ export function Profile({ top }: { top: boolean }) {
       <div class="section panel glass">
         <h3 class="h2" style="margin-bottom:8px">Mes stats</h3>
         <div class="kv"><span>Valeur estimée</span><b>{value.toLocaleString('fr-FR')} WikiPièces</b></div>
-        <div class="kv"><span>Score du classement</span><b>{score().toLocaleString('fr-FR')}</b></div>
+        <div class="kv"><span>Score du classement</span><b>{scoreOf(s).toLocaleString('fr-FR')}</b></div>
         <div class="kv"><span>Boosters ouverts</span><b>{s.st.packs.toLocaleString('fr-FR')}</b></div>
         <div class="kv"><span>Brillantes obtenues</span><b>{s.st.shiny}</b></div>
         <div class="kv"><span>Succès</span><b>{achieved}/{ACHIEVEMENTS.length}</b></div>

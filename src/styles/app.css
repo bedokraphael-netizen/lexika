@@ -397,3 +397,69 @@ html[data-quality='low'] .fx3d i:nth-child(n+6) { display: none; }
 html[data-quality='low'] .galaxy canvas { animation: none; }
 html[data-quality='low'] .glass { -webkit-backdrop-filter: saturate(150%) blur(12px); backdrop-filter: saturate(150%) blur(12px); }
 html[data-quality='low'] .reveal .beams { animation: beams-in 900ms var(--ease-out) both; }
+
+/* =====================================================================================
+ * PHONES — smooth first. Blur is the single most expensive thing on iOS when content scrolls
+ * over a fixed background, so only the header and tab bar keep it; everything else gets an
+ * equivalent opaque tint. Long lists skip off-screen rendering, taps never wait for double-tap zoom.
+ * ===================================================================================== */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, a, [role='button'], .tile, .card { touch-action: manipulation; }
+.screen { overscroll-behavior-y: contain; }
+@media (pointer: coarse), (max-width: 620px) {
+  .glass:not(.header):not(.tabbar) { -webkit-backdrop-filter: none; backdrop-filter: none; background: linear-gradient(180deg, rgba(34, 40, 78, 0.9), rgba(18, 22, 46, 0.92)); }
+  .sheet, .scrim, .zoom { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .scrim { background: rgba(3, 4, 12, 0.72); }
+  .sheet { background: linear-gradient(180deg, rgb(30, 36, 70), rgb(13, 17, 38)); }
+  .zoom { background: rgba(3, 4, 12, 0.92); }
+  .list > * { content-visibility: auto; contain-intrinsic-size: auto 132px; }
+  .galaxy .tw:nth-child(n + 13) { display: none; }
+  .header, .tabbar { -webkit-backdrop-filter: saturate(160%) blur(14px); backdrop-filter: saturate(160%) blur(14px); }
+}
+/* standalone app on the home screen: room for the notch and the home indicator */
+@media (display-mode: standalone) { body { overscroll-behavior: none; } }
+
+/* ---------- shop: the real boosters ---------- */
+.pack-thumb { aspect-ratio: 256 / 400; border-radius: 8px; background: linear-gradient(160deg, var(--a), var(--b)); overflow: hidden; box-shadow: 0 10px 22px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.35); }
+.pack-thumb img { width: 100%; height: 100%; display: block; animation: fade-in 300ms var(--ease-out); }
+.shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.shop-pack { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 14px 12px; border-radius: 22px; }
+.shop-pack .dim { font-size: 12px; min-height: 30px; }
+.shop-art { width: 62%; perspective: 600px; position: relative; margin-bottom: 4px; }
+.shop-art .pack-thumb { transform: rotateY(-14deg) rotateZ(-3deg); transition: transform 300ms var(--ease-out); }
+.shop-pack:hover .shop-art .pack-thumb, .shop-art:active .pack-thumb { transform: rotateY(0) rotateZ(0) scale(1.04); }
+.shop-art.lot .pack-thumb + .pack-thumb { position: absolute; inset: 0; transform: translate(18%, 6%) rotateZ(7deg); z-index: -1; filter: brightness(.75); }
+.shop-art.lot::after { content: attr(data-n); position: absolute; right: -14%; top: -6%; padding: 3px 9px; border-radius: 99px; background: #ffcf5a; color: #2a1a04; font: 900 14px var(--font-ui); box-shadow: 0 4px 10px rgba(0,0,0,.4); }
+.shop-themes { display: grid; grid-auto-flow: column; grid-auto-columns: 92px; gap: 12px; overflow-x: auto; padding: 4px 2px 12px; scroll-snap-type: x mandatory; }
+.shop-theme { display: flex; flex-direction: column; gap: 6px; align-items: center; font-weight: 700; font-size: 12px; scroll-snap-align: start; }
+.avatar { overflow: hidden; flex: none; color: #fff; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-pick { position: relative; cursor: pointer; flex: none; }
+.avatar-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.avatar-edit { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #10142a; box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+.avatar-edit .ico { width: 15px; height: 15px; }
+
+/* ---------- social ---------- */
+.seg-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 6px; padding: 0 5px; border-radius: 9px; background: #ff4d6d; color: #fff; font-size: 11px; font-weight: 900; }
+.friend-code { display: flex; align-items: center; gap: 12px; }
+.friend-code .code { display: inline-flex; align-items: center; gap: 8px; font: 400 30px var(--font-display); letter-spacing: 0.14em; color: #ffe08a; }
+.friend-code .code .ico { width: 18px; height: 18px; opacity: .7; }
+.friend { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px; width: 100%; }
+.friend-head { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 10px; }
+.pick-grid > * { position: relative; display: block; }
+.pick-n { position: absolute; top: -6px; right: -6px; padding: 1px 7px; border-radius: 99px; background: #fff; color: #10142a; font-size: 12px; font-weight: 900; }
+.trade { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 12px; border-radius: 20px; }
+.trade-cards { display: flex; align-items: center; gap: 8px; }
+.trade-cards > button, .trade-cards > div { width: 64px; }
+.trade-cards .ico { width: 20px; height: 20px; opacity: .8; flex: none; }
+.trade-cards.big { justify-content: center; gap: 14px; margin: 6px 0 12px; }
+.trade-cards.big > div { width: 130px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; }
+.trade-meta p { margin: 0 0 8px; font-size: 14px; line-height: 1.35; }
+.btn.block { width: 100%; justify-content: center; }
+.leader { width: 100%; }
+@media (max-width: 420px) { .trade { grid-template-columns: 1fr; } .trade-cards { justify-content: center; } }
+.install-hint { position: fixed; z-index: 40; left: 50%; transform: translateX(-50%); bottom: calc(92px + var(--safe-bottom)); width: min(460px, calc(100% - 20px)); display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 20px; animation: fade-in 300ms var(--ease-out); }
+.install-hint img { border-radius: 11px; flex: none; }
+.install-hint p { margin: 0; font-size: 13px; line-height: 1.4; flex: 1; }
+.install-hint p .ico { width: 15px; height: 15px; vertical-align: -2px; }

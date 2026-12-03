@@ -25,6 +25,7 @@ export function Img({ src, w, h, alt, width, eager, frameAspect = 1.46 }: Props)
   const [visible, setVisible] = useState(!!eager);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0); // 1: Wikipedia's own size instead of our bucket; 2: one late retry
   const imgRef = useRef<HTMLImageElement>(null);
   const shown = useRef(src);
 
@@ -34,7 +35,7 @@ export function Img({ src, w, h, alt, width, eager, frameAspect = 1.46 }: Props)
   }, [visible]);
   // a new picture for the same slot: hide until it has loaded. (Never reset on mount: a picture
   // already in the browser cache fires `load` before effects run, and would stay invisible.)
-  if (shown.current !== src) { shown.current = src; if (loaded) setLoaded(false); if (failed) setFailed(false); }
+  if (shown.current !== src) { shown.current = src; if (loaded) setLoaded(false); if (failed) setFailed(false); if (retry) setRetry(0); }
   useEffect(() => {
     const im = imgRef.current;
     if (im && im.complete && im.naturalWidth > 0 && !loaded) setLoaded(true);
@@ -43,7 +44,7 @@ export function Img({ src, w, h, alt, width, eager, frameAspect = 1.46 }: Props)
   const dpr = typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1;
   const ratio = w && h ? w / h : frameAspect;
   const fill = Math.abs(Math.log(ratio / frameAspect)) < 0.14;
-  const main = src ? thumb(src, width * dpr) : '';
+  const main = !src ? '' : retry === 0 ? thumb(src, width * dpr) : retry === 1 ? src : `${src}${src.includes('?') ? '&' : '?'}r=1`;
   const back = src ? thumb(src, 120) : '';
 
   return (
@@ -51,7 +52,7 @@ export function Img({ src, w, h, alt, width, eager, frameAspect = 1.46 }: Props)
       {visible && src && !failed && !fill && <img class="img-back" src={back} alt="" aria-hidden="true" decoding="async" />}
       {visible && src && !failed && (
         <img ref={imgRef} class="img-main" src={main} alt={alt} decoding="async" loading={eager ? 'eager' : 'lazy'}
-          onLoad={() => setLoaded(true)} onError={() => setFailed(true)} draggable={false} />
+          onLoad={() => setLoaded(true)} onError={() => { if (retry < 2) setTimeout(() => setRetry(retry + 1), retry ? 1500 : 0); else setFailed(true); }} draggable={false} />
       )}
       {(!src || failed) && <div class="img-empty" aria-hidden="true"><span>W</span></div>}
     </div>

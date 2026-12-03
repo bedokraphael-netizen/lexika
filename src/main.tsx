@@ -10,3 +10,8 @@ const low = (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 3 
 document.documentElement.dataset.quality = low ? 'low' : 'high';
 
 render(<App />, document.getElementById('app')!);
+
+// installable app: offline shell + picture cache (production builds only)
+if ('serviceWorker' in navigator && import.meta.env.PROD && location.protocol === 'https:') {
+  addEventListener('load', () => { void navigator.serviceWorker.register('./sw.js').catch(() => {}); });
+}

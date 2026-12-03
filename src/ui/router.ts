@@ -4,7 +4,7 @@ import { signal } from '@preact/signals';
 export type Tab = 'collection' | 'market' | 'boosters' | 'social' | 'shop';
 export type Sheet =
   | { kind: 'card'; id: number; from?: 'pack' | 'search'; rect?: { x: number; y: number; w: number; h: number } }
-  | { kind: 'missions' } | { kind: 'profile' } | { kind: 'notes' } | { kind: 'search'; q?: string } | { kind: 'forge' };
+  | { kind: 'missions' } | { kind: 'profile' } | { kind: 'notes' } | { kind: 'search'; q?: string } | { kind: 'forge' } | { kind: 'friend'; id: string };
 
 const TABS: Tab[] = ['collection', 'market', 'boosters', 'social', 'shop'];
 const initial = (location.hash.slice(1) as Tab) || 'boosters';

@@ -1,5 +1,6 @@
 import { PACKS, RESERVE_MAX, addReserve, claimDaily, dailyAvailable, save, toast, update } from '../../state/store';
 import { Icon } from '../components/Icon';
+import { PackThumb } from '../components/PackThumb';
 import { go } from '../router';
 
 const LOTS = [
@@ -36,20 +37,28 @@ export function Shop() {
 
       <div class="section">
         <h2 class="h2" style="margin-bottom:10px">Boosters</h2>
-        <div class="list">
+        <div class="shop-grid">
           {PACKS.filter((p) => p.price > 0).map((p) => (
-            <div class="offer glass" key={p.kind}>
-              <div class="pack-ico" style={{ '--a': p.palette.a, '--b': p.palette.b }} />
-              <div><b>Booster {p.name}</b><div class="dim" style="font-size:13px">{p.tagline}</div></div>
+            <div class="shop-pack glass" key={p.kind}>
+              <button class="shop-art" onClick={() => go('boosters')} aria-label={`Ouvrir un booster ${p.name}`}><PackThumb def={p} /></button>
+              <b>Booster {p.name}</b>
+              <div class="dim">{p.tagline}</div>
               <button class="btn small" onClick={() => go('boosters')}><span class="coin" />{p.price.toLocaleString('fr-FR')}</button>
             </div>
           ))}
           {LOTS.map((l) => (
-            <div class="offer glass" key={l.id}>
-              <div class="pack-ico" style={{ '--a': PACKS[0].palette.a, '--b': PACKS[0].palette.b }} />
-              <div><b>{l.name}</b><div class="dim" style="font-size:13px">Ajoutés à ta réserve, même au-delà de {RESERVE_MAX}</div></div>
+            <div class="shop-pack glass" key={l.id}>
+              <div class="shop-art lot" data-n={`×${l.n}`}><PackThumb def={PACKS[0]} /><PackThumb def={PACKS[0]} /></div>
+              <b>{l.name}</b>
+              <div class="dim">Ajoutés à ta réserve, même au-delà de {RESERVE_MAX}</div>
               <button class="btn small" onClick={() => buyLot(l.n, l.price)}><span class="coin" />{l.price.toLocaleString('fr-FR')}</button>
             </div>
+          ))}
+        </div>
+        <h2 class="h2" style="margin:22px 0 10px">Boosters à thème</h2>
+        <div class="shop-themes">
+          {PACKS.filter((p) => p.price === 0).map((p) => (
+            <button class="shop-theme" key={p.kind} onClick={() => go('boosters')} aria-label={`Booster ${p.name}`}><PackThumb def={p} /><span>{p.name}</span></button>
           ))}
         </div>
       </div>

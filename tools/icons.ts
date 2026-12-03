@@ -253,7 +253,34 @@ async function render(name: CardType | 'emblem', finish: Finish): Promise<string
   return out;
 }
 
+async function appIcon(): Promise<string> {
+  renderer.setSize(1024, 1024);
+  const scene = new THREE.Scene(); scene.environment = env;
+  const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(-2.5, 3, 4); scene.add(key);
+  const gold = mats('gastronomie', 'gold'), silver = mats('savoir', 'std');
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.TorusGeometry(0.95, 0.075, 32, 160), gold.main));
+  g.add(mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.08, 128), silver.tint('#1a2a8e'), [0, 0, -0.03], [Math.PI / 2, 0, 0]));
+  const star = (long: number, short: number, inner: number) => {
+    const sh = new THREE.Shape();
+    for (let i = 0; i < 16; i++) { const a = (Math.PI * 2 * i) / 16 + Math.PI / 2; const r = i % 4 === 0 ? long : i % 2 === 0 ? short : inner; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+    return sh;
+  };
+  g.add(mesh(extrude(star(0.9, 0.5, 0.2), 0.06, 0.025), silver.accent, [0, 0, 0.04]));
+  g.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 96), silver.tint('#14208a'), [0, 0, 0.1], [Math.PI / 2, 0, 0]));
+  g.add(mesh(new THREE.TorusGeometry(0.42, 0.035, 16, 96), gold.main, [0, 0, 0.15]));
+  const L = new THREE.Shape();
+  L.moveTo(-0.2, 0.3); L.lineTo(-0.05, 0.3); L.lineTo(-0.05, -0.15); L.lineTo(0.22, -0.15); L.lineTo(0.22, -0.3); L.lineTo(-0.2, -0.3); L.lineTo(-0.2, 0.3);
+  g.add(mesh(extrude(L, 0.08, 0.035), gold.main, [0.01, 0, 0.22]));
+  g.rotation.set(-0.12, 0.18, 0);
+  g.scale.setScalar(1.18);
+  scene.add(g);
+  renderer.render(scene, camera);
+  return renderer.domElement.toDataURL('image/png');
+}
+
 (async () => {
+  if (location.search.includes('app')) { (window as unknown as { __app: string }).__app = await appIcon(); return; }
   const result: Record<string, string[]> = {};
   for (const t of [...TYPE_IDS, 'emblem'] as const) for (const f of ['std', 'gold', 'prism'] as Finish[]) {
     if (t === 'emblem' && f === 'prism') continue;
