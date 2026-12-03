@@ -389,3 +389,128 @@
 .fx3d.myth i { color: #fff; text-shadow: 0 0 1.2cqw #ff8fc7, 0 0 2cqw #8fd6ff; }
 .fx3d.myth i:nth-child(3n) { filter: hue-rotate(120deg); } .fx3d.myth i:nth-child(3n+1) { filter: hue-rotate(240deg); }
 .fx3d.gold.t-sport i, .fx3d.gold.t-nature i, .fx3d.gold.t-science i, .fx3d.gold.t-lieu i, .fx3d.gold.t-histoire i { background: linear-gradient(135deg, #fff1b8, #ffcf5a 60%, #c58b16); box-shadow: 0 0 1.4cqw rgba(255, 200, 80, 0.9); }
+
+/* =====================================================================================
+ * PREMIUM BASE — every card, commons included, is a finished printed object:
+ * brushed metal frame with a light band that follows the tilt, a double engraved rim, card-stock
+ * grain, a soft holo glint and a periodic light sweep. Rarity keeps adding on top (crescendo).
+ * ===================================================================================== */
+.card { --fr: 50%; }
+
+/* 3D type badge: pre-rendered object, 9 angles, frame chosen by the tilt (--fr) */
+.c-type {
+  position: relative; width: 9.6cqw; height: 9.6cqw; margin: -1.2cqw -0.4cqw -1.2cqw -0.8cqw;
+  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--tcd) 55%, #2a3048) 0%, color-mix(in srgb, var(--tcd) 40%, #0b0e1a) 75%);
+  box-shadow: 0 0 0 0.45cqw var(--tc), 0 0 0 0.8cqw rgba(255, 255, 255, 0.85), 0 0.7cqw 1.4cqw rgba(0, 0, 0, 0.4), inset 0 -0.6cqw 1cqw rgba(0, 0, 0, 0.18);
+}
+.c-type .b3d, .c-type .b3d-spec {
+  position: absolute; inset: -14%; pointer-events: none;
+  background-size: 900% 100%; background-repeat: no-repeat; background-position: var(--fr) 0;
+}
+.c-type .b3d { filter: drop-shadow(0 0.35cqw 0.3cqw rgba(0, 0, 0, 0.45)); }
+.c-type .b3d-spec { /* a specular glint that slides over the object with the light */
+  -webkit-mask-image: var(--m); mask-image: var(--m);
+  -webkit-mask-size: 900% 100%; mask-size: 900% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: var(--fr) 0; mask-position: var(--fr) 0;
+  background: linear-gradient(115deg, transparent calc(var(--px) * 1% - 22%), rgba(255, 255, 255, 0.85) calc(var(--px) * 1%), transparent calc(var(--px) * 1% + 22%));
+  mix-blend-mode: overlay; opacity: calc(0.25 + var(--gl) * 0.6);
+}
+.card.thumb .c-type .b3d-spec { display: none; }
+.r2 .c-type, .r3 .c-type { box-shadow: 0 0 0 0.45cqw #fff, 0 0 0 0.8cqw color-mix(in srgb, var(--tcd) 70%, black), 0 0.7cqw 1.4cqw rgba(0, 0, 0, 0.45), inset 0 -0.6cqw 1cqw rgba(0, 0, 0, 0.18); }
+.r4 .c-type { background: radial-gradient(circle at 34% 28%, #6b4a10, #2a1a03 70%); box-shadow: 0 0 0 0.45cqw #ffe08a, 0 0 0 0.85cqw #8a5d0c, 0 0 2.4cqw rgba(255, 207, 90, 0.75); }
+.r5 .c-type { background: radial-gradient(circle at 34% 28%, #4b2a6e, #170a26 72%); box-shadow: 0 0 0 0.45cqw #fff, 0 0 0 0.85cqw #c7a2ff, 0 0 2.4cqw rgba(255, 143, 220, 0.85); }
+.r5 .c-type .b3d { filter: drop-shadow(0 0.35cqw 0.3cqw rgba(0, 0, 0, 0.5)) hue-rotate(calc(var(--px) * 3.6deg)) saturate(1.6); }
+.r5 .c-type .b3d-spec { background: linear-gradient(calc(var(--px) * 3.6deg), #ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff); mix-blend-mode: color; opacity: 0.55; }
+.c-type svg { display: none; }
+
+/* brushed metal + moving light band on the frame, for every rarity */
+.frame {
+  background:
+    linear-gradient(112deg, transparent calc(var(--px) * 1% - 30%), rgba(255, 255, 255, 0.5) calc(var(--px) * 1%), transparent calc(var(--px) * 1% + 30%)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 0.25cqw, rgba(0, 0, 0, 0.05) 0.25cqw 0.5cqw, transparent 0.5cqw 0.9cqw),
+    var(--metal);
+}
+.card.thumb .frame { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 0.25cqw, rgba(0, 0, 0, 0.05) 0.25cqw 0.5cqw, transparent 0.5cqw 0.9cqw), var(--metal); }
+/* double engraved rim around the face: white keyline + dark metal line, like printed borders */
+.inner { box-shadow: inset 0 0 0 0.3cqw rgba(0, 0, 0, 0.16), 0 0 0 0.35cqw rgba(255, 255, 255, 0.75); outline: 0.3cqw solid color-mix(in srgb, var(--tcd) 75%, black); outline-offset: 1.05cqw; }
+.r4 .inner { outline-color: rgba(120, 80, 10, 0.75); box-shadow: inset 0 0 0 0.3cqw rgba(0, 0, 0, 0.3), 0 0 0 0.35cqw #fff1c4; }
+.r5 .inner { outline-color: rgba(255, 255, 255, 0.75); box-shadow: inset 0 0 0 0.3cqw rgba(0, 0, 0, 0.3), 0 0 0 0.35cqw rgba(60, 20, 90, 0.8); }
+.r4 .frame::before { display: none; }
+
+/* card-stock grain (printed cardboard), over everything but kept faint so text stays crisp */
+.stock {
+  position: absolute; inset: 0; z-index: 4; pointer-events: none; border-radius: inherit;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 22cqw 22cqw; mix-blend-mode: overlay; opacity: 0.4;
+}
+.r4 .stock, .r5 .stock { opacity: 0.55; } /* textured full art */
+.card.thumb .stock { display: none; }
+
+/* soft holo glint for the lower rarities: invisible at rest, wakes up when the card is tilted */
+.r0 .foil, .r1 .foil::after, .r2 .foil, .r3 .foil {
+  z-index: 1; mix-blend-mode: color-dodge; opacity: calc(var(--hyp) * 0.28 * var(--gl));
+  background-image:
+    radial-gradient(circle at 30% 20%, #fff 0 0.18cqw, transparent 0.42cqw), radial-gradient(circle at 75% 65%, #fff 0 0.16cqw, transparent 0.4cqw),
+    linear-gradient(calc(110deg + var(--px) * 0.5deg), transparent 30%, hsl(calc(var(--px) * 3.6) 100% 80% / .55) 50%, transparent 70%);
+  background-size: 6cqw 6cqw, 8.5cqw 8.5cqw, 100% 100%;
+  background-position: calc(var(--mx) * 0.12) 0, 0 calc(var(--my) * 0.12), center;
+}
+.r1 .foil::after { content: ''; position: absolute; inset: 0; mix-blend-mode: normal; }
+.r3 .foil { opacity: calc(var(--hyp) * 0.4 * var(--gl) + 0.04); }
+
+/* periodic light sweep on every card (moderate below Légendaire) */
+.card.full .sweep, .card.thumb:hover .sweep { display: block; }
+.r0 .sweep::before, .r1 .sweep::before { background: linear-gradient(100deg, transparent 44%, rgba(255, 255, 255, 0.34) 50%, transparent 56%); animation-duration: 5.6s; }
+.r2 .sweep::before, .r3 .sweep::before { background: linear-gradient(100deg, transparent 43%, rgba(255, 255, 255, 0.44) 50%, transparent 57%); animation-duration: 4.8s; }
+
+/* glossy lacquer on the face: a real specular highlight that follows the light, every rarity */
+.card.full .glare {
+  mix-blend-mode: overlay; opacity: calc(0.25 + var(--gl) * 0.75);
+  background:
+    radial-gradient(farthest-corner circle at var(--mx) var(--my), rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0.14) 24%, rgba(0, 0, 0, 0.22) 85%),
+    linear-gradient(calc(120deg + (var(--px) - 50) * 0.6deg), transparent 35%, rgba(255, 255, 255, 0.22) 48%, transparent 60%);
+}
+
+/* dynamic shadow: the card's cast shadow slides opposite to the light */
+.card.full .face.front {
+  box-shadow:
+    calc((50 - var(--px)) * 0.05cqw) calc(1cqw + (50 - var(--py)) * 0.04cqw) 2cqw rgba(0, 0, 0, 0.35),
+    calc((50 - var(--px)) * 0.14cqw) calc(4cqw + (50 - var(--py)) * 0.1cqw) 9cqw -2cqw rgba(0, 0, 0, 0.6);
+}
+
+/* ---------- BACK, premium: holo swirl, 3D compass emblem that turns with the tilt, sweep ---------- */
+.back .bk-holo {
+  position: absolute; inset: 0; mix-blend-mode: color-dodge; pointer-events: none; opacity: calc(0.18 + var(--hyp) * 0.3);
+  background:
+    repeating-radial-gradient(circle at 50% 45.5%, transparent 0 1.6cqw, rgba(140, 200, 255, 0.22) 1.8cqw 2cqw, transparent 2.2cqw 3.6cqw),
+    conic-gradient(from calc(var(--px) * 3deg) at 50% 45.5%, #ff9ad5, #ffd59a, #b6ffb0, #9ae7ff, #c9a7ff, #ff9ad5);
+  -webkit-mask-image: radial-gradient(circle at 50% 45.5%, #000 0 30cqw, transparent 52cqw); mask-image: radial-gradient(circle at 50% 45.5%, #000 0 30cqw, transparent 52cqw);
+}
+.back .bk-emblem, .back .bk-emblem-spec {
+  position: absolute; width: 60cqw; height: 60cqw; left: 20cqw; top: 33.5cqw; pointer-events: none;
+  background: url(/icons/emblem-std.webp) no-repeat; background-size: 900% 100%; background-position: var(--fr) 0;
+  filter: drop-shadow(0 1.4cqw 1.6cqw rgba(0, 0, 20, 0.6));
+}
+.back .bk-emblem-spec {
+  filter: none; mix-blend-mode: overlay; opacity: calc(0.3 + var(--gl) * 0.6);
+  -webkit-mask: url(/icons/emblem-std.webp) no-repeat; mask: url(/icons/emblem-std.webp) no-repeat;
+  -webkit-mask-size: 900% 100%; mask-size: 900% 100%; -webkit-mask-position: var(--fr) 0; mask-position: var(--fr) 0;
+  background: linear-gradient(115deg, transparent calc(var(--px) * 1% - 22%), rgba(255, 255, 255, 0.9) calc(var(--px) * 1%), transparent calc(var(--px) * 1% + 22%));
+}
+.back .bk-frame {
+  background:
+    linear-gradient(112deg, transparent calc(var(--px) * 1% - 30%), rgba(255, 255, 255, 0.35) calc(var(--px) * 1%), transparent calc(var(--px) * 1% + 30%));
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  padding: 3.6cqw;
+  box-shadow: inset 0 0 0 2.6cqw #c7d0ea, inset 0 0 0 3.1cqw #7d8bb8, inset 0 0 0 3.6cqw rgba(255, 255, 255, 0.5);
+}
+.back::after { /* periodic sweep on the back too */
+  content: ''; position: absolute; inset: -10% -60%; pointer-events: none; mix-blend-mode: overlay;
+  background: linear-gradient(100deg, transparent 44%, rgba(255, 255, 255, 0.5) 50%, transparent 56%);
+  animation: sweep 5s cubic-bezier(.4,0,.2,1) infinite;
+}
+.card.thumb .back::after, .card.thumb .back .bk-emblem-spec { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .sweep::before, .back::after { animation: none; opacity: 0; } }
+:root[data-motion='reduce'] .sweep::before, :root[data-motion='reduce'] .back::after { animation: none; opacity: 0; }
+:root[data-quality='low'] .stock, :root[data-quality='low'] .c-type .b3d-spec, :root[data-quality='low'] .back .bk-emblem-spec { display: none; }

@@ -19,7 +19,7 @@ const leaf = (x: number, y: number, s: number, rot: number, fill: string) =>
 
 type Fx = (lv: number, c: { a: string; b: string; w: string }) => JSX.Element[];
 
-const FX: Record<CardType, Fx> = {
+const FX: Record<string, Fx> = {
   culture(lv, c) {
     const out: JSX.Element[] = [];
     // film perforations running down both frame edges
@@ -155,6 +155,9 @@ const FX: Record<CardType, Fx> = {
   },
 };
 
+// the new types borrow the effect family closest to them
+FX.cinema = FX.culture; FX.musique = FX.culture; FX.arts = FX.savoir; FX.jeux = FX.science; FX.gastronomie = FX.nature;
+
 export function CardFx({ type, rarity, color, dark }: { type: CardType; rarity: number; color: string; dark: string }) {
   if (rarity < 2) return null;
   if (rarity === 5) return <FullArtFx type={type} color={color} dark={dark} />;
@@ -186,7 +189,7 @@ function FullArtFx({ type, color, dark }: { type: CardType; color: string; dark:
 }
 
 /* ---------------- floating 3D particles ---------------- */
-const PARTICLE: Record<CardType, string> = { culture: '★', sport: '', nature: '', science: '', histoire: '', lieu: '', personne: '✦', savoir: 'Aa' };
+const PARTICLE: Record<CardType, string> = { cinema: '★', musique: '♪', arts: '✦', jeux: '', sport: '', gastronomie: '✦', science: '', nature: '', histoire: '', lieu: '', personne: '✦', savoir: 'Aa' };
 export function Fx3D({ type, rarity }: { type: CardType; rarity: number }) {
   if (rarity < 3) return null;
   const n = rarity === 3 ? 7 : rarity === 4 ? 11 : 15;

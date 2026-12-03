@@ -47,7 +47,11 @@ import { cardType } from '../src/domain/cardType';
 describe('card types', () => {
   it('reads the type from the Wikidata description', () => {
     expect(cardType('footballeur français', '')).toBe('sport');
-    expect(cardType('actrice britannique', '')).toBe('culture');
+    expect(cardType('actrice britannique', '')).toBe('cinema');
+    expect(cardType('chanteuse française', '')).toBe('musique');
+    expect(cardType('jeu vidéo de plates-formes', '')).toBe('jeux');
+    expect(cardType('fromage français au lait de vache', '')).toBe('gastronomie');
+    expect(cardType('peintre néerlandais', '')).toBe('arts');
     expect(cardType('commune française du département de la Gironde', '')).toBe('lieu');
     expect(cardType("espèce d'oiseaux", '')).toBe('nature');
     expect(cardType('planète du Système solaire', '')).toBe('science');

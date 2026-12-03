@@ -39,6 +39,7 @@ function step(now: number) {
     st.setProperty('--my', `${py.toFixed(1)}%`);
     st.setProperty('--px', px.toFixed(1));
     st.setProperty('--py', py.toFixed(1));
+    st.setProperty('--fr', `${Math.round(Math.max(0, Math.min(100, px)) / 12.5) * 12.5}%`); // 3D badge sprite frame (9 angles)
     st.setProperty('--hyp', Math.min(1, Math.hypot(s.x, s.y)).toFixed(3));
     st.setProperty('--gl', Math.max(0, Math.min(1, s.g)).toFixed(3));
   }

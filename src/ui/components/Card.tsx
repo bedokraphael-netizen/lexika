@@ -72,23 +72,25 @@ export const CardBack = memo(function CardBack() {
         <text x="315" y="735" text-anchor="middle" font-family="Nunito Variable, sans-serif" font-weight="900" font-size="19" letter-spacing="6" fill="#c9d4ff" fill-opacity=".85">CARTES ENCYCLOPÉDIQUES</text>
         {[[70, 80], [560, 80], [70, 800], [560, 800]].map(([x, y]) => <polygon points={star(x, y, 22, 11, 5)} fill="url(#bk-metal)" opacity=".85" />)}
       </svg>
+      <div class="bk-holo" />
+      <i class="bk-emblem" />
+      <i class="bk-emblem-spec" />
       <div class="bk-frame" />
       <div class="bk-sheen" />
     </>
   );
 });
 
-const GLYPH: Record<CardType, preact.JSX.Element> = {
-  personne: <path d="M12 12.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm-8 9a8 8 0 0 1 16 0Z" />,
-  lieu: <path fill-rule="evenodd" d="M12 22.5s-7.5-6.6-7.5-12.8a7.5 7.5 0 0 1 15 0c0 6.2-7.5 12.8-7.5 12.8Zm0-9.6a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4Z" />,
-  nature: <path d="M20.5 3.5C10.5 3.5 4 8.6 4 16c0 1.6.3 2.9.9 4.2 1.1-4.3 4.3-7.8 9.4-10-4.2 3.2-6.9 6.5-8 10a8.4 8.4 0 0 0 4.2 1.2c6.4 0 10-5.6 10-12.5V3.5Z" />,
-  science: <g fill="none" stroke="#fff" stroke-width="1.9"><ellipse cx="12" cy="12" rx="10" ry="4" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)" /><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)" /><circle cx="12" cy="12" r="1.8" fill="#fff" /></g>,
-  culture: <path d="m12 1.8 3 6.4 7 .8-5.2 4.8 1.4 6.9L12 17.2l-6.2 3.5 1.4-6.9L2 9l7-.8z" />,
-  histoire: <path d="M2.5 8.5 12 2.5l9.5 6h-19Zm2 2h2.6v7.5H4.5Zm4.5 0h2.6v7.5H9Zm4.4 0H16v7.5h-2.6Zm4.4 0h2.6v7.5h-2.6ZM2.5 19.5h19V22h-19Z" />,
-  sport: <g><circle cx="12" cy="12" r="10" /><path fill="#00000055" d="m12 7.2 4.1 3-1.6 4.8h-5L7.9 10.2z" /></g>,
-  savoir: <path d="M3 4.5h6.5A3.5 3.5 0 0 1 12 5.6 3.5 3.5 0 0 1 14.5 4.5H21v14.5h-6.5c-1 0-1.9.4-2.5 1.1-.6-.7-1.5-1.1-2.5-1.1H3Z" />,
-};
-const CROWN = <path d="M3 18 2 7l5.5 4L12 4l4.5 7L22 7l-1 11Zm0 2h18v2H3Z" />;
+/** The type badge: a pre-rendered 3D object (9 angles) whose frame follows the card's tilt. */
+function Badge({ type, rarity }: { type: CardType; rarity: number }) {
+  const finish = rarity >= 5 ? 'prism' : rarity === 4 ? 'gold' : 'std';
+  return (
+    <span class="c-type" title={TYPES[type].name}>
+      <i class="b3d" style={{ backgroundImage: `url(icons/${type}-${finish}.webp)` }} />
+      <i class="b3d-spec" style={{ '--m': `url(icons/${type}-${finish}.webp)` }} />
+    </span>
+  );
+}
 
 function titleClass(t: string) { return t.length > 26 ? 'xlong' : t.length > 18 ? 'long' : ''; }
 
@@ -99,10 +101,11 @@ function Front({ card, shiny, px, eager, type }: { card: CardData; shiny: boolea
     <div class="frame">
       <div class="inner">
         <div class="burstbg" />
+        <div class="stock" />
         <div class="foil" />
         <div class="sunpillar" />
         <header class="c-head">
-          <span class="c-type" title={TYPES[type].name}><svg viewBox="0 0 24 24" aria-hidden="true">{card.rarity === 5 ? CROWN : GLYPH[type]}</svg></span>
+          <Badge type={type} rarity={card.rarity} />
           <span class={`c-title ${titleClass(card.title)}`}>{card.title}</span>
           {card.rarity >= 3 && <span class={`c-logo l${card.rarity}`} aria-hidden="true">{card.rarity === 3 ? 'ex' : card.rarity === 4 ? 'MAX' : 'MÉGA'}</span>}
           <span class="c-views">
