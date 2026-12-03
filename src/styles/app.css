@@ -589,3 +589,71 @@ html { background: radial-gradient(120% 80% at 50% 20%, #1a1f4d, #04050d 70%); }
   .app { visibility: hidden; }
 }
 @keyframes turn-me { 0%, 25% { transform: rotate(-90deg); } 55%, 100% { transform: rotate(0deg); } }
+
+/* =====================================================================================
+ * REVEAL DECK — the cards fly out of the pack into a row, then the player swipes through them.
+ * The row is a native horizontal scroller with snap points: the browser moves it on the
+ * compositor, so the swipe follows the finger at the screen's full refresh rate. Neighbours are
+ * calm (no animated effects); only the centred card carries the full show.
+ * ===================================================================================== */
+.reveal.deckmode { gap: 10px; }
+.reveal.deckmode { --cw: min(66vw, 41dvh, 320px); }
+.deck-wrap { position: relative; width: calc(100% + 32px); margin-inline: -16px; }
+.deck {
+  display: flex; gap: 16px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  padding: 34px calc(50% - var(--cw) / 2); scrollbar-width: none; -webkit-overflow-scrolling: touch; touch-action: pan-x;
+}
+.deck::-webkit-scrollbar { display: none; }
+.deck-slot { flex: 0 0 var(--cw); scroll-snap-align: center; scroll-snap-stop: always; perspective: 1100px; }
+.deck-card { display: block; width: 100%; -webkit-tap-highlight-color: transparent; }
+.deck-focus { transform: scale(.84) rotateY(0deg); opacity: .5; transition: transform 320ms cubic-bezier(.2,.8,.2,1), opacity 320ms; will-change: transform; }
+.deck-slot.center .deck-focus { transform: none; opacity: 1; }
+/* where the browser can drive it from the scroll position itself: continuous, no JS at all */
+@supports (animation-timeline: view()) {
+  .deck-focus { transition: none; animation: deck-focus linear both; animation-timeline: view(inline); animation-range: cover 0% cover 100%; }
+  .deck-slot.center .deck-focus { transform: none; opacity: 1; }
+}
+@keyframes deck-focus {
+  0% { transform: scale(.8) rotateY(26deg) translateZ(-40px); opacity: .45; }
+  50% { transform: none; opacity: 1; }
+  100% { transform: scale(.8) rotateY(-26deg) translateZ(-40px); opacity: .45; }
+}
+/* glow behind the centred card */
+.deck-glow { position: absolute; left: 50%; top: 50%; width: var(--cw); aspect-ratio: 63 / 88; transform: translate(-50%, -50%); pointer-events: none; z-index: 0; }
+.deck { position: relative; z-index: 1; }
+/* out of the pack: every card leaves the same spot (the pack, low in the screen) and fans into the row */
+.deck-pack { position: absolute; left: 50%; bottom: calc(8% + var(--safe-bottom)); width: min(34vw, 150px); transform: translateX(-50%); z-index: 3; pointer-events: none;
+  animation: pack-up 1500ms cubic-bezier(.2,.9,.2,1) both; }
+.deck-pack .pack-thumb { box-shadow: 0 20px 40px rgba(0,0,0,.6), 0 0 60px color-mix(in srgb, var(--accent) 50%, transparent); }
+@keyframes pack-up {
+  0% { transform: translate(-50%, 70%) scale(.9); opacity: 0; }
+  18% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  24% { transform: translate(-50%, 0) rotate(-3deg) scale(1.03); }
+  30% { transform: translate(-50%, 0) rotate(3deg) scale(1.04); }
+  36% { transform: translate(-50%, 0) rotate(0) scale(1.05); }
+  72% { transform: translate(-50%, 0) scale(1.05); opacity: 1; }
+  100% { transform: translate(-50%, 90%) scale(.85); opacity: 0; }
+}
+.reveal.deckmode.entering .deck-in { animation: out-of-pack 820ms cubic-bezier(.18,1.15,.32,1) calc(520ms + var(--k) * 95ms) both; }
+@keyframes out-of-pack {
+  0% { transform: translate(calc(var(--k) * -1 * (var(--cw) + 16px)), 46dvh) scale(.3) rotate(calc(-14deg + var(--k) * 7deg)); opacity: 0; }
+  12% { opacity: 1; }
+  60% { transform: translate(calc(var(--k) * -1 * (var(--cw) + 16px) * .15), -4dvh) scale(1.04) rotate(calc(var(--k) * 1deg)); }
+  100% { transform: none; opacity: 1; }
+}
+.reveal.deckmode.entering .reveal-meta, .reveal.deckmode.entering .reveal-actions, .reveal.deckmode.entering .deck-dots { animation: rise-in 500ms var(--ease-out) 1100ms both; }
+.reveal.deckmode.entering .reveal-stack { animation: none; }
+/* turning a card over, charging, landing, developing: the same show as before, on the centred card */
+.deck-slot.charge .deck-card { animation: charge 1.5s cubic-bezier(.4,0,.2,1) both; }
+.reveal.charging:not(.event) .deck-slot.charge .deck-card { animation-duration: .45s; }
+.deck-slot.charge .card .face.back { box-shadow: 0 0 0 2px var(--rc), 0 0 60px 14px color-mix(in srgb, var(--rc) 75%, transparent); }
+.deck-slot.just .c-art .img .img-main { animation: develop var(--dev, 520ms) cubic-bezier(.2,.7,.2,1) backwards; }
+.reveal.t2 .deck-slot.just { --dev: 700ms; } .reveal.t3 .deck-slot.just { --dev: 900ms; }
+.reveal.t4 .deck-slot.just { --dev: 1500ms; } .reveal.t5 .deck-slot.just { --dev: 1900ms; }
+.reveal.event .deck-slot.center .card-flip { transition-duration: 1250ms; transition-timing-function: cubic-bezier(.45, 0, .2, 1); }
+.reveal.e5 .deck-slot.center .card-flip { transition-duration: 1500ms; }
+.reveal.event .deck-slot.just .deck-card { animation: land 1.4s cubic-bezier(.2,1.3,.3,1) backwards; }
+.deck-slot:not(.center) .card .face { box-shadow: 0 0.6cqw 1.4cqw rgba(0, 0, 0, 0.35); }
+.deck-dots { display: flex; gap: 8px; justify-content: center; }
+.deck-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); transition: transform 200ms, background 200ms; }
+.deck-dots i.on { transform: scale(1.5); background: #fff; }

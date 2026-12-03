@@ -15,6 +15,8 @@ export interface CardProps {
   flipped?: boolean;
   tilt?: boolean;
   idle?: boolean;
+  /** Full card that is not the focus (e.g. a neighbour in the reveal deck): no animated effects. */
+  calm?: boolean;
   glow?: boolean;
   eager?: boolean;
   /** CSS pixel width the card is displayed at, to pick the right thumbnail bucket. */
@@ -141,7 +143,7 @@ function Front({ card, shiny, px, eager, type, lite }: { card: CardData; shiny: 
 }
 
 /** A trading card. `thumb` is the light variant used in grids; `full` adds tilt, glare and flip. */
-export const Card = memo(function Card({ card, shiny = false, variant = 'thumb', flipped = false, tilt = false, idle = false, glow = false, eager = false, px = 200, class: cls = '' }: CardProps) {
+export const Card = memo(function Card({ card, shiny = false, variant = 'thumb', flipped = false, tilt = false, idle = false, glow = false, calm = false, eager = false, px = 200, class: cls = '' }: CardProps) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => (tilt && ref.current ? attachTilt(ref.current, { idle, max: variant === 'full' ? 16 : 10 }) : undefined), [tilt, idle, variant]);
   const r = card?.rarity ?? 0;
@@ -157,10 +159,10 @@ export const Card = memo(function Card({ card, shiny = false, variant = 'thumb',
           {variant === 'full' && <div class="card-edge" />}
           <div class="face front">
             {card ? <Front card={card} shiny={shiny} px={px} eager={eager} type={type} lite={lite} /> : <div class="frame"><div class="inner" /></div>}
-            {card && !lite && <CardFx type={type} rarity={r} color={t.color} dark={t.dark} />}
+            {card && !lite && !calm && <CardFx type={type} rarity={r} color={t.color} dark={t.dark} />}
             {variant === 'full' && <div class="glare" />}
           </div>
-          {variant === 'full' && card && <Fx3D type={type} rarity={r} />}
+          {variant === 'full' && card && !calm && <Fx3D type={type} rarity={r} />}
           {(variant === 'full' || flipped) && <div class="face back"><CardBack /><div class="glare" /></div>}
         </div>
       </div>

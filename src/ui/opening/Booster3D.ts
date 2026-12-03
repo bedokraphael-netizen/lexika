@@ -204,7 +204,10 @@ export class BoosterStage {
     this.canvas.remove(); this.host = null;
     cancelAnimationFrame(this.raf); this.raf = 0;
   }
-  private kick = () => { if (!this.raf && this.host && this.onScreen && !document.hidden) { this.last = 0; this.raf = requestAnimationFrame(this.loop); } };
+  private paused = false;
+  /** Stops drawing while something covers the scene (the reveal), resumes after. */
+  pause(on: boolean) { this.paused = on; if (on) { cancelAnimationFrame(this.raf); this.raf = 0; } else this.kick(); }
+  private kick = () => { if (!this.raf && !this.paused && this.host && this.onScreen && !document.hidden) { this.last = 0; this.raf = requestAnimationFrame(this.loop); } };
 
   private resize() {
     if (!this.host) return;
@@ -524,7 +527,7 @@ export class BoosterStage {
 
   private loop = (now: number) => {
     this.raf = 0;
-    if (!this.host || !this.onScreen || document.hidden) return;
+    if (!this.host || !this.onScreen || document.hidden || this.paused) return;
     // phones, pack just floating: 30 images per second are plenty and leave the rest of the app smooth
     if (this.coarse && this.mode === 'idle' && !this.drag && this.slide === 0 && !this.peek && !this.leavers.length && !this.cur?.enter && !this.cur?.fade && (this.skip = !this.skip)) {
       this.raf = requestAnimationFrame(this.loop); return;

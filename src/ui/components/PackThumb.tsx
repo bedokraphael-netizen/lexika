@@ -52,6 +52,9 @@ async function render(def: PackDef): Promise<string> {
 }
 const queued = (def: PackDef) => { const p = queue.then(nextIdle).then(() => render(def)); queue = p.catch(() => {}); return p; };
 
+/** Starts drawing a pack picture ahead of time (e.g. while the player tears the pack open). */
+export function warmPackThumb(def: PackDef) { if (!made.has(def.kind)) made.set(def.kind, queued(def)); }
+
 export function PackThumb({ def }: { def: PackDef }) {
   const [url, setUrl] = useState('');
   useEffect(() => {

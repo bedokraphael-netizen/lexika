@@ -8,6 +8,7 @@ import { PACK_REFERENCES } from '../../domain/references';
 import type { BoosterStage } from '../opening/Booster3D';
 import { Reveal } from '../opening/Reveal';
 import { Icon } from '../components/Icon';
+import { warmPackThumb } from '../components/PackThumb';
 import { openSheet } from '../router';
 
 type Phase = 'idle' | 'loading' | 'open' | 'emerge' | 'reveal';
@@ -155,6 +156,7 @@ export function Boosters() {
     if (have() < def.size + 2) cardsReady.current = (def.theme ? fillTheme(def.theme, 4) : fillPools(4)).catch(() => {});
     else cardsReady.current = Promise.resolve();
     setTear(0);
+    warmPackThumb(def); // the reveal shows the pack the cards come out of
     if (!stageRef.current) { await onTorn(); return; }
     stageRef.current.setMode('open');
     setPhase('open');
@@ -179,7 +181,9 @@ export function Boosters() {
       return im.decode().catch(() => {});
     }));
     setPulled(got);
-    if (stageRef.current) { setPhase('emerge'); await new Promise((r) => setTimeout(r, 220)); await stageRef.current.emerge(); }
+    // the strip flies off, then the cards come out of the pack in the reveal itself (one smooth
+    // CSS animation, on the compositor) — the 3D scene stops drawing while the reveal covers it
+    if (stageRef.current) { setPhase('emerge'); await new Promise((r) => setTimeout(r, 380)); stageRef.current.pause(true); }
     // the cards arrive face down: their pictures keep decoding while the first one is turned over,
     // so the reveal never waits for the network
     void decoded;
@@ -187,6 +191,7 @@ export function Boosters() {
   }
 
   const done = (again: boolean) => {
+    stageRef.current?.pause(false);
     setPhase('idle'); setPulled([]);
     stageRef.current?.setMode('idle');
     if (again) setTimeout(() => void start(), 250);
@@ -258,7 +263,7 @@ export function Boosters() {
       )}
       </div>
 
-      {phase === 'reveal' && <Reveal pulled={pulled} onDone={done} accent={def.palette.ink} />}
+      {phase === 'reveal' && <Reveal pulled={pulled} onDone={done} accent={def.palette.ink} pack={def} />}
     </section>
   );
 }
