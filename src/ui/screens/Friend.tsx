@@ -4,7 +4,8 @@ import { cardOf } from '../../state/cards';
 import { RARITY_NAMES } from '../../domain/rarity';
 import { normalize } from '../../wiki/text';
 import { ensureCards, getCard } from '../../wiki/cache';
-import { friends, giftCard, proposeTrade, removeFriend } from '../../social/net';
+import { friends, giftCard, proposeTrade, removeFriend, showcaseIds, showcaseStyle } from '../../social/net';
+import { Vitrine, readStyle } from '../components/Vitrine';
 import { Avatar } from '../components/Avatar';
 import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
@@ -48,9 +49,9 @@ export function Friend({ id, top }: { id: string; top: boolean }) {
             <button class="btn primary" onClick={() => setMode({ k: 'gift' })}><Icon name="gift" />Offrir une carte</button>
             <button class="btn" onClick={() => setMode({ k: 'want' })}><Icon name="swap" />Proposer un échange</button>
           </div>
-          {f.showcase?.length > 0 && (
+          {showcaseIds(f).length > 0 && (
             <div class="section"><h3 class="h2" style="margin-bottom:10px">Sa vitrine</h3>
-              <div class="pick-grid">{f.showcase.map((c) => <div key={c}><Card card={cardOf(c)} px={110} /></div>)}</div>
+              <Vitrine ids={showcaseIds(f)} style={readStyle(showcaseStyle(f))} onTap={(c) => setMode({ k: 'give', want: c })} />
             </div>
           )}
           <div class="section"><h3 class="h2" style="margin-bottom:10px">Sa collection</h3>

@@ -23,7 +23,7 @@ export interface Save {
   v: 3; name: string; avatar: string; created: number; coins: number;
   reserve: { n: number; at: number };
   col: Record<number, OwnedCard>;
-  folders: string[]; vitrine: number[];
+  folders: string[]; vitrine: number[]; vstyle: Record<string, string>;
   st: Stats; missions: Record<string, 1>; milestones: Record<string, 1>; ach: Record<string, number>;
   daily: { day: string; streak: number };
   pity: { sr: number; l: number };
@@ -36,7 +36,7 @@ const KEY = 'lexika:v3';
 const fresh = (): Save => ({
   v: 3, name: '', avatar: '', created: Date.now(), coins: 600,
   reserve: { n: RESERVE_MAX, at: Date.now() },
-  col: {}, folders: [], vitrine: [],
+  col: {}, folders: [], vitrine: [], vstyle: {},
   st: { packs: 0, cards: 0, byR: [0, 0, 0, 0, 0, 0], recycled: 0, forged: 0, shiny: 0, bids: 0, won: 0, sold: 0, searches: 0, daily: 0 },
   missions: {}, milestones: {}, ach: {},
   daily: { day: '', streak: 0 }, pity: { sr: 0, l: 0 }, notes: [],

@@ -463,3 +463,101 @@ button, a, [role='button'], .tile, .card { touch-action: manipulation; }
 .install-hint img { border-radius: 11px; flex: none; }
 .install-hint p { margin: 0; font-size: 13px; line-height: 1.4; flex: 1; }
 .install-hint p .ico { width: 15px; height: 15px; vertical-align: -2px; }
+
+/* =====================================================================================
+ * VITRINE — a 3D display case the player dresses: wall material, frame metal, colour, light.
+ * ===================================================================================== */
+.vitrine {
+  --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; --px: 50; --py: 50; --hyp: 0; --gl: 0;
+  --vc: #7a1f3d; --spot: #ffe2b0;
+  position: relative; perspective: 1100px; padding: 14px; border-radius: 26px; margin-top: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+.vit-case {
+  position: relative; border-radius: 16px; overflow: hidden; padding: 16px 12px 6px; isolation: isolate;
+  transform: rotateX(calc(var(--rx) * .6)) rotateY(calc(var(--ry) * .6)); transform-style: preserve-3d; will-change: transform;
+  box-shadow: inset 0 0 0 2px rgba(0,0,0,.35), inset 0 18px 40px rgba(0,0,0,.55), inset 0 -10px 30px rgba(0,0,0,.4);
+}
+/* frame: a metal moulding around the case, with a highlight that slides with the tilt */
+.vit-frame {
+  position: absolute; inset: 0; border-radius: 26px; pointer-events: none; padding: 14px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  background: linear-gradient(115deg, transparent calc(var(--px) * 1% - 25%), rgba(255,255,255,.65) calc(var(--px) * 1%), transparent calc(var(--px) * 1% + 25%)), var(--fm);
+  box-shadow: 0 18px 40px rgba(0,0,0,.55);
+}
+.vitrine::after { /* bevel of the moulding */
+  content: ''; position: absolute; inset: 0; border-radius: 26px; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45), inset 0 0 0 13px rgba(0,0,0,.0), inset 0 0 0 14px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.5);
+}
+.f-or { --fm: linear-gradient(135deg, #8a5d0c, #fff1b8 22%, #c8961f 42%, #fff6d1 60%, #a77b1d 80%, #ffe08a); }
+.f-argent { --fm: linear-gradient(135deg, #7d8496, #ffffff 22%, #aab2c2 42%, #f4f6fb 60%, #8c93a8 80%, #e6e9f2); }
+.f-bronze { --fm: linear-gradient(135deg, #5c2f12, #e8a76b 22%, #8a4b1f 42%, #f2c08f 60%, #6b3a17 80%, #d08a4e); }
+.f-laque { --fm: linear-gradient(135deg, #050507, #3a3d4a 22%, #0b0c10 45%, #52566a 60%, #08090c 80%, #262833); }
+.f-bois { --fm: repeating-linear-gradient(100deg, #5a3519 0 6px, #7a4a23 6px 9px, #4c2b13 9px 15px), linear-gradient(#000, #000); }
+.f-prisme { --fm: conic-gradient(from calc(var(--px) * 3.6deg), #ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff, #ff8fc7); }
+
+/* walls */
+.vit-wall { position: absolute; inset: 0; z-index: -2; background: var(--wall); }
+.w-velours { --wall: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--vc) 75%, white) 0%, var(--vc) 40%, color-mix(in srgb, var(--vc) 55%, black) 100%); }
+.w-velours .vit-wall::after { content: ''; position: absolute; inset: 0; opacity: .5; mix-blend-mode: overlay; background: repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 2px, rgba(0,0,0,.12) 2px 5px); }
+.w-bois { --wall: repeating-linear-gradient(92deg, color-mix(in srgb, var(--vc) 30%, #6b3f1d) 0 14px, color-mix(in srgb, var(--vc) 30%, #82512a) 14px 20px, color-mix(in srgb, var(--vc) 30%, #5a3418) 20px 34px); }
+.w-bois .vit-wall::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 70% at 50% 0%, rgba(255,220,170,.25), transparent 60%), linear-gradient(transparent, rgba(0,0,0,.45)); }
+.w-marbre { --wall: linear-gradient(160deg, #f4f1ec, color-mix(in srgb, var(--vc) 18%, #e3dfd8)); }
+.w-marbre .vit-wall::after { content: ''; position: absolute; inset: 0; opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .03' numOctaves='5' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .3 0 0 0 0 .35 0 0 0 -9 5'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23m)'/%3E%3C/svg%3E") center/300px; }
+.w-carbone { --wall: repeating-linear-gradient(45deg, #15161b 0 4px, #24262e 4px 8px), #111; }
+.w-carbone .vit-wall::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(255,255,255,.04) 0 4px, transparent 4px 8px), radial-gradient(100% 70% at 50% 0%, color-mix(in srgb, var(--vc) 45%, transparent), transparent 70%); }
+.w-cosmos { --wall: radial-gradient(80% 60% at 30% 20%, color-mix(in srgb, var(--vc) 70%, transparent), transparent 70%), radial-gradient(70% 60% at 80% 80%, rgba(80,190,255,.35), transparent 70%), #070a1c; }
+.w-cosmos .vit-wall::after { content: ''; position: absolute; inset: 0; background-image: radial-gradient(1.2px 1.2px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 20%, #fff, transparent), radial-gradient(1.4px 1.4px at 40% 75%, #fff, transparent), radial-gradient(1px 1px at 85% 60%, #fff, transparent), radial-gradient(1px 1px at 10% 85%, #fff, transparent); background-size: 120px 120px; opacity: .85; }
+.w-neon { --wall: #0a0b12; }
+.w-neon .vit-wall::after { content: ''; position: absolute; inset: 10px; border-radius: 10px; border: 2px solid var(--vc); box-shadow: 0 0 12px var(--vc), inset 0 0 12px var(--vc), 0 0 40px color-mix(in srgb, var(--vc) 60%, transparent); animation: neon 3.4s ease-in-out infinite; }
+@keyframes neon { 0%, 100% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: .55; } 50% { opacity: 1; } 52% { opacity: .7; } 53% { opacity: 1; } }
+.w-holo { --wall: linear-gradient(calc(120deg + var(--px) * 1.2deg), #ffb3e6, #ffe7a8, #b9ffd9, #a8dcff, #d6b8ff, #ffb3e6); }
+.w-holo .vit-wall::after { content: ''; position: absolute; inset: 0; mix-blend-mode: overlay; background: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 2px, transparent 2px 9px), radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,.7), transparent 50%); }
+
+/* lights: spots from the top of the case */
+.l-chaude { --spot: #ffd9a0; } .l-froide { --spot: #bfe0ff; } .l-couleur { --spot: color-mix(in srgb, var(--vc) 55%, white); }
+.vit-spots { position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: screen;
+  background:
+    radial-gradient(28% 55% at 17% -4%, color-mix(in srgb, var(--spot) 75%, transparent), transparent 70%),
+    radial-gradient(28% 55% at 50% -4%, color-mix(in srgb, var(--spot) 75%, transparent), transparent 70%),
+    radial-gradient(28% 55% at 83% -4%, color-mix(in srgb, var(--spot) 75%, transparent), transparent 70%),
+    radial-gradient(28% 55% at 17% 46%, color-mix(in srgb, var(--spot) 55%, transparent), transparent 70%),
+    radial-gradient(28% 55% at 50% 46%, color-mix(in srgb, var(--spot) 55%, transparent), transparent 70%),
+    radial-gradient(28% 55% at 83% 46%, color-mix(in srgb, var(--spot) 55%, transparent), transparent 70%); }
+.l-arcenciel .vit-spots { background: conic-gradient(from calc(var(--px) * 3.6deg) at 50% -10%, rgba(255,120,200,.55), rgba(255,220,120,.55), rgba(120,255,190,.55), rgba(120,200,255,.55), rgba(200,150,255,.55), rgba(255,120,200,.55)); opacity: .6; }
+
+/* rows, cards on stands, glass shelves with reflections */
+.vit-row { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 0 6px 18px; transform-style: preserve-3d; }
+.vit-row + .vit-row { margin-top: 6px; }
+.vit-slot { position: relative; transform: translateZ(18px) rotateX(-4deg); transform-style: preserve-3d; animation: vit-float 6s ease-in-out calc(var(--i) * -0.9s) infinite; }
+@keyframes vit-float { 50% { transform: translateZ(22px) rotateX(-4deg) translateY(-3px); } }
+.vit-slot > button { display: block; width: 100%; filter: drop-shadow(0 10px 10px rgba(0,0,0,.5)); -webkit-box-reflect: below 10px linear-gradient(transparent 72%, rgba(255,255,255,.22)); }
+.vit-empty { aspect-ratio: 63 / 88; border-radius: 10px; border: 2px dashed rgba(255,255,255,.28); background: rgba(0,0,0,.18); }
+.vit-stand { position: absolute; left: 30%; right: 30%; bottom: -7px; height: 7px; border-radius: 0 0 4px 4px; background: linear-gradient(90deg, #8c93a8, #f4f6fb, #8c93a8); box-shadow: 0 2px 4px rgba(0,0,0,.5); }
+.vit-shelf {
+  position: absolute; left: -12px; right: -12px; bottom: 0; height: 14px;
+  background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(220,235,255,.18) 40%, rgba(255,255,255,.05)), linear-gradient(90deg, transparent, rgba(255,255,255,.35) calc(var(--px) * 1%), transparent);
+  box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 8px 14px rgba(0,0,0,.45);
+  transform: translateZ(12px);
+}
+/* the glass pane in front: two soft reflections that move with the light */
+.vit-glass { position: absolute; inset: 0; pointer-events: none; z-index: 5; border-radius: inherit;
+  background:
+    linear-gradient(115deg, transparent calc(var(--px) * 1% - 35%), rgba(255,255,255,.16) calc(var(--px) * 1% - 22%), transparent calc(var(--px) * 1% - 12%), transparent calc(var(--px) * 1% + 8%), rgba(255,255,255,.1) calc(var(--px) * 1% + 14%), transparent calc(var(--px) * 1% + 22%)),
+    radial-gradient(farthest-corner circle at var(--mx) var(--my), rgba(255,255,255,.12), transparent 60%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+:root[data-quality='low'] .vit-slot { animation: none; }
+:root[data-quality='low'] .vit-slot > button { -webkit-box-reflect: unset; }
+@media (prefers-reduced-motion: reduce) { .vit-slot, .w-neon .vit-wall::after { animation: none; } }
+
+/* editor */
+.vit-editor { display: grid; gap: 12px; margin-top: 14px; }
+.vit-editor h4 { margin: 0 0 6px; font-size: 13px; color: var(--ink-3); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.vit-opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.vit-opt { padding: 8px 12px; border-radius: 99px; font-weight: 700; font-size: 13px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
+.vit-opt[aria-pressed='true'] { background: #fff; color: #10142a; }
+.vit-swatch { width: 32px; height: 32px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35), 0 3px 8px rgba(0,0,0,.35); }
+.vit-swatch[aria-pressed='true'] { box-shadow: 0 0 0 3px #fff, 0 3px 8px rgba(0,0,0,.35); }
+.vit-swatch.custom { position: relative; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
+.vit-swatch.custom input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; }

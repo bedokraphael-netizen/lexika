@@ -1,4 +1,5 @@
 import { Avatar, photoToAvatar } from '../components/Avatar';
+import { FRAMES, LIGHTS, SWATCHES, Vitrine, WALLS, readStyle, type VitrineStyle } from '../components/Vitrine';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { PulledCard, Rarity } from '../../domain/types';
 import { RARITY_COLORS, RARITY_NAMES } from '../../domain/rarity';
@@ -12,7 +13,6 @@ import { getCardsByIds, searchArticles, randomCards, type SearchHit } from '../.
 import { putCards } from '../../wiki/cache';
 import { fillPools } from '../../wiki/pools';
 import { NetworkError } from '../../wiki/http';
-import { Card } from '../components/Card';
 import { Icon } from '../components/Icon';
 import { Sheet } from '../components/Sheet';
 import { Img } from '../components/Img';
@@ -84,6 +84,7 @@ export function Notes({ top }: { top: boolean }) {
 /* ---------------- Profile ---------------- */
 export function Profile({ top }: { top: boolean }) {
   const s = save.value;
+  const [editV, setEditV] = useState(false);
   const [name, setN] = useState(s.name);
   const ids = Object.keys(s.col).map(Number);
   const total = Object.values(s.col).reduce((a, o) => a + o.n, 0);
@@ -108,16 +109,9 @@ export function Profile({ top }: { top: boolean }) {
 
       <div class="section">
         <div class="section-head"><h3 class="h2">Vitrine</h3><span class="dim" style="font-size:13px">Épingle jusqu’à 6 cartes depuis leur fiche</span></div>
-        <div class="corkboard">
-          {Array.from({ length: 6 }, (_, i) => {
-            const id = s.vitrine[i];
-            return id ? (
-              <button key={id} style={{ '--rot': `${((i * 37) % 7) - 3}deg` }} onClick={() => openSheet({ kind: 'card', id })} aria-label={cardOf(id)?.title}>
-                <Card card={cardOf(id)} shiny={(s.col[id]?.shiny ?? 0) > 0} px={110} />
-              </button>
-            ) : <div class="slot" style={{ '--rot': '0deg' }} key={`e${i}`} />;
-          })}
-        </div>
+        <Vitrine ids={s.vitrine} style={readStyle(s.vstyle)} shiny={(id) => (s.col[id]?.shiny ?? 0) > 0} onTap={(id) => openSheet({ kind: 'card', id })} />
+        <button class="btn small" style="margin-top:12px" aria-expanded={editV} onClick={() => setEditV(!editV)}><Icon name="spark" />{editV ? 'Terminer' : 'Personnaliser ma vitrine'}</button>
+        {editV && <VitrineEditor />}
       </div>
 
       <div class="section panel glass">
@@ -260,5 +254,22 @@ export function Forge({ top }: { top: boolean }) {
         })}
       </div>
     </Sheet>
+  );
+}
+
+/** Wall, frame, colour and light of the player's showcase. */
+function VitrineEditor() {
+  const st = readStyle(save.value.vstyle);
+  const set = (p: Partial<VitrineStyle>) => update((x) => { x.vstyle = { ...readStyle(x.vstyle), ...p }; });
+  return (
+    <div class="vit-editor">
+      <div><h4>Fond</h4><div class="vit-opts">{WALLS.map(([k, n]) => <button class="vit-opt" aria-pressed={st.wall === k} onClick={() => set({ wall: k })}>{n}</button>)}</div></div>
+      <div><h4>Cadre</h4><div class="vit-opts">{FRAMES.map(([k, n]) => <button class="vit-opt" aria-pressed={st.frame === k} onClick={() => set({ frame: k })}>{n}</button>)}</div></div>
+      <div><h4>Couleur</h4><div class="vit-opts">
+        {SWATCHES.map((c) => <button class="vit-swatch" style={{ background: c }} aria-label={`Couleur ${c}`} aria-pressed={st.color === c} onClick={() => set({ color: c })} />)}
+        <label class="vit-swatch custom" aria-label="Couleur personnalisée"><input type="color" value={st.color} onInput={(e) => set({ color: (e.target as HTMLInputElement).value })} /></label>
+      </div></div>
+      <div><h4>Lumière</h4><div class="vit-opts">{LIGHTS.map(([k, n]) => <button class="vit-opt" aria-pressed={st.light === k} onClick={() => set({ light: k })}>{n}</button>)}</div></div>
+    </div>
   );
 }

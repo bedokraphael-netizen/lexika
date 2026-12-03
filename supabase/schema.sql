@@ -81,8 +81,11 @@ create policy trades_read on public.trades for select to authenticated using (fr
 drop policy if exists listings_read on public.listings;
 create policy listings_read on public.listings for select to authenticated using (true);
 
+-- reading goes through the policies above; writing only through the functions below
+grant usage on schema public to authenticated;
+grant select on public.profiles, public.friends, public.deliveries, public.trades, public.listings to authenticated;
+revoke insert, update, delete on public.profiles, public.friends, public.deliveries, public.trades, public.listings from anon, authenticated;
 -- the code and identity columns are only ever set by the server
-revoke update on public.profiles from authenticated;
 grant update (name, avatar, score, uniques, showcase, col, seen_at) on public.profiles to authenticated;
 
 create or replace function public.me() returns uuid language plpgsql stable as $$

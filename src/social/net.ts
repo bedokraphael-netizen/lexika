@@ -11,7 +11,7 @@ import { flush, giveOne, notify, save, takeOne, toast, update } from '../state/s
 import { scoreOf } from '../state/score';
 import { ensureCards, getCard, pin } from '../wiki/cache';
 
-export interface Profile { id: string; name: string; code: string; avatar: string | null; score: number; uniques: number; showcase: number[]; col: Record<string, number>; seen_at: string }
+export interface Profile { id: string; name: string; code: string; avatar: string | null; score: number; uniques: number; showcase: number[] | { ids: number[]; style: Record<string, string> }; col: Record<string, number>; seen_at: string }
 export interface Trade { id: number; from_id: string; to_id: string; give_card: number; give_shiny: boolean; want_card: number; status: 'pending' | 'accepted' | 'declined' | 'cancelled'; created_at: string; decided_at: string | null }
 export interface PlayerListing { id: number; seller: string; card_id: number; shiny: boolean; price: number; status: 'open' | 'sold' | 'cancelled'; created_at: string }
 interface Delivery { id: number; from_id: string | null; card_id: number | null; shiny: boolean; coins: number; reason: string; note: string | null }
@@ -40,6 +40,16 @@ async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Promise<T
   const { data, error } = await (await sb()).rpc(fn, args);
   if (error) throw new Error(error.message);
   return data as T;
+}
+
+/** A friend's showcase cards (older profiles stored a bare list). */
+export function showcaseIds(p: Pick<Profile, 'showcase'>): number[] {
+  const v = p.showcase as unknown;
+  return Array.isArray(v) ? v : Array.isArray((v as { ids?: unknown })?.ids) ? (v as { ids: number[] }).ids : [];
+}
+export function showcaseStyle(p: Pick<Profile, 'showcase'>): unknown {
+  const v = p.showcase as unknown;
+  return v && !Array.isArray(v) ? (v as { style?: unknown }).style : undefined;
 }
 
 /* ---------------- connection + sync loop ---------------- */
@@ -99,7 +109,7 @@ export async function refresh() {
     if (me.value) map[me.value.id] = me.value;
     sellers.value = map;
     // cards we will show: make sure their data is here
-    const show = [...trades.value.flatMap((t) => [t.give_card, t.want_card]), ...playerListings.value.map((l) => l.card_id), ...friends.value.flatMap((f) => f.showcase ?? [])];
+    const show = [...trades.value.flatMap((t) => [t.give_card, t.want_card]), ...playerListings.value.map((l) => l.card_id), ...friends.value.flatMap((f) => showcaseIds(f))];
     pin(show);
     const missing = show.filter((id) => !getCard(id));
     if (missing.length) void ensureCards([...new Set(missing)]);
@@ -145,7 +155,7 @@ export async function pushProfile(now = false) {
   const s = save.value;
   const col: Record<string, number> = {};
   for (const [id, o] of Object.entries(s.col)) col[id] = o.n;
-  const body = { name: s.name || me.value.name || 'Joueur', avatar: s.avatar || null, score: scoreOf(s), uniques: Object.keys(s.col).length, showcase: s.vitrine, col, seen_at: new Date().toISOString() };
+  const body = { name: s.name || me.value.name || 'Joueur', avatar: s.avatar || null, score: scoreOf(s), uniques: Object.keys(s.col).length, showcase: { ids: s.vitrine, style: s.vstyle }, col, seen_at: new Date().toISOString() };
   const sig = JSON.stringify({ ...body, seen_at: '' });
   if (sig === lastPush) return;
   const go = async () => {
