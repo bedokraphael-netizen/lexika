@@ -29,6 +29,17 @@ function webglAvailable() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
+/**
+ * Centres a pack chip in its own row. (scrollIntoView would also scroll every scrollable parent,
+ * which pushed the whole screen sideways and left it stuck off-centre.)
+ */
+function centerChip(n: number, smooth: boolean) {
+  const el = document.getElementById(`pk-${PACKS[n].kind}`); const row = el?.parentElement;
+  if (!el || !row) return;
+  const a = el.getBoundingClientRect(), b = row.getBoundingClientRect();
+  row.scrollTo({ left: row.scrollLeft + (a.left - b.left) - (row.clientWidth - a.width) / 2, behavior: smooth ? 'smooth' : 'auto' });
+}
+
 const fmtClock = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 export function Boosters() {
@@ -107,7 +118,13 @@ export function Boosters() {
     return () => { alive = false; };
   }, [ready, idx]);
 
-  useEffect(() => { document.getElementById(`pk-${PACKS[idx].kind}`)?.scrollIntoView({ inline: 'center', block: 'nearest' }); }, []);
+  useEffect(() => centerChip(idx, false), []);
+  // the packs on each side are ready before the finger pulls them in
+  useEffect(() => {
+    if (!ready) return;
+    const n = PACKS.length;
+    stageRef.current?.setNeighbors(PACKS[(idx - 1 + n) % n], PACKS[(idx + 1) % n]);
+  }, [ready, idx]);
 
   useEffect(() => {
     if (res.nextIn <= 0) return;
@@ -119,7 +136,7 @@ export function Boosters() {
     if (n === idx) return;
     setIdx(n);
     stageRef.current?.setPack(PACKS[n], d);
-    document.getElementById(`pk-${PACKS[n].kind}`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    centerChip(n, true);
   };
   const move = (d: number) => select((idx + d + PACKS.length) % PACKS.length, d);
 

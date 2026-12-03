@@ -25,7 +25,7 @@ export function Img({ src, w, h, alt, width, eager, frameAspect = 1.46 }: Props)
   const [visible, setVisible] = useState(!!eager);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [retry, setRetry] = useState(0); // 1: Wikipedia's own size instead of our bucket; 2: one late retry
+  const [retry, setRetry] = useState(0); // 1: Wikipedia's own size; 2: a later retry (busy server); 3: a plain (non-CORS) request
   const imgRef = useRef<HTMLImageElement>(null);
   const shown = useRef(src);
 
@@ -44,15 +44,15 @@ export function Img({ src, w, h, alt, width, eager, frameAspect = 1.46 }: Props)
   const dpr = typeof devicePixelRatio === 'number' ? Math.min(2, devicePixelRatio) : 1;
   const ratio = w && h ? w / h : frameAspect;
   const fill = Math.abs(Math.log(ratio / frameAspect)) < 0.14;
-  const main = !src ? '' : retry === 0 ? thumb(src, width * dpr) : retry === 1 ? src : `${src}${src.includes('?') ? '&' : '?'}r=1`;
+  const main = !src ? '' : retry === 0 ? thumb(src, width * dpr) : retry === 1 ? src : `${src}${src.includes('?') ? '&' : '?'}r=${retry}`;
   const back = src ? thumb(src, 120) : '';
 
   return (
     <div ref={ref} class={`img ${loaded ? 'is-loaded' : ''} ${fill ? 'fill' : 'contain'}`}>
-      {visible && src && !failed && !fill && <img class="img-back" src={back} alt="" aria-hidden="true" decoding="async" />}
+      {visible && src && !failed && !fill && <img class="img-back" src={back} alt="" aria-hidden="true" decoding="async" crossOrigin={retry < 3 ? 'anonymous' : undefined} />}
       {visible && src && !failed && (
-        <img ref={imgRef} class="img-main" src={main} alt={alt} decoding="async" loading={eager ? 'eager' : 'lazy'}
-          onLoad={() => setLoaded(true)} onError={() => { if (retry < 2) setTimeout(() => setRetry(retry + 1), retry ? 1500 : 0); else setFailed(true); }} draggable={false} />
+        <img ref={imgRef} class="img-main" src={main} alt={alt} decoding="async" crossOrigin={retry < 3 ? 'anonymous' : undefined} loading={eager ? 'eager' : 'lazy'}
+          onLoad={() => setLoaded(true)} onError={() => { if (retry < 3) setTimeout(() => setRetry(retry + 1), [0, 1800, 4000][retry]); else setFailed(true); }} draggable={false} />
       )}
       {(!src || failed) && <div class="img-empty" aria-hidden="true"><span>W</span></div>}
     </div>

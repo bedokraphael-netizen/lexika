@@ -115,7 +115,7 @@ type HeroMat = THREE.MeshStandardMaterial;
 interface Built {
   g: THREE.Group; pivot: THREE.Group; strip: THREE.Group; sF: THREE.Mesh; sB: THREE.Mesh; cards: THREE.Group;
   front: THREE.CanvasTexture; ctx: CanvasRenderingContext2D; mats: Mat[]; def: PackDef;
-  enter?: { t: number; dir: number } | null; leaving?: { t: number; dir: number } | null;
+  enter?: { t: number; dir: number } | null; leaving?: { t: number; from: number; to: number } | null;
   /** Two photo layers over the picture window, cross-faded when the featured picture changes. */
   heroes: [THREE.Mesh, THREE.Mesh]; shown: number; hasPhoto: boolean;
   urls: string[]; urlIdx: number; lastSwap: number; busy: boolean; fade: { t: number } | null; alpha: number; compiled?: boolean;
@@ -147,22 +147,28 @@ export class BoosterStage {
   private handlers: Partial<Record<StageEvent, (v?: number) => void>> = {};
   private mode: 'idle' | 'open' = 'idle';
   private camTarget = 4.2; private camInit = false; private lastTear = -1; private roomy = false;
-  private yaw = 0; private vyaw = 0; private pitch = 0;
+  private yaw = 0; private pitch = 0;
+  /** Carousel: x of the current pack (follows the finger), the neighbour peeking in, and who the neighbours are. */
+  private slide = 0; private peek: Built | null = null; private nb: { prev?: PackDef; next?: PackDef } = {};
+  private vel: { x: number; t: number }[] = [];
   private tear = 0; private torn = 0; private emergeT = -1; private emergeRes: (() => void) | null = null;
   private autoT: { t: number; from: number } | null = null;
-  private drag: { x: number; y: number; lx: number; moved: number; startTear: number; t: number } | null = null;
+  private drag: { x: number; y: number; lx: number; moved: number; startTear: number; t: number; s0: number } | null = null;
   private hover: { x: number; y: number } | null = null;
   private shadow: THREE.Mesh; private dust: THREE.Points;
   private host: HTMLElement | null = null;
   private ro: ResizeObserver; private io: IntersectionObserver;
   private onScreen = true; private raf = 0; private last = 0; private t0 = performance.now();
   private reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  private coarse = matchMedia('(pointer: coarse)').matches; private skip = false;
 
   constructor() {
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('aria-hidden', 'true');
     const R = (this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
-    R.setPixelRatio(Math.min(document.documentElement.dataset.quality === 'low' ? 1.5 : 2, devicePixelRatio || 1));
+    // phones: a 3× screen at full resolution costs 2.25× the pixels of 2× for no visible gain on a pack
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    R.setPixelRatio(Math.min(document.documentElement.dataset.quality === 'low' ? 1.4 : coarse ? 1.75 : 2, devicePixelRatio || 1));
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.outputColorSpace = THREE.SRGBColorSpace;
     this.scene.environment = studioEnv(R);
     this.camera.position.set(0, 0, 4.2);
@@ -306,22 +312,50 @@ export class BoosterStage {
     o.busy = false;
   }
 
+  /** Distance between two packs of the carousel: the neighbour waits just outside the view. */
+  private spacing() {
+    const halfW = Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.position.z * this.camera.aspect;
+    return Math.max(1.25, halfW + W * 0.62);
+  }
+  /** Compiles every shader of a pack once (cards and photo layers included), off the critical path. */
+  private prepare(o: Built) {
+    if (o.compiled) return;
+    o.compiled = true;
+    const inScene = !!o.g.parent;
+    if (!inScene) this.scene.add(o.g);
+    const prev = [o.cards.visible, ...o.heroes.map((h) => h.visible)];
+    o.cards.visible = true; o.heroes.forEach((h) => { h.visible = true; });
+    try { this.renderer.compile(this.scene, this.camera); } catch { /* best effort */ }
+    o.cards.visible = prev[0]; o.heroes.forEach((h, i) => { h.visible = prev[i + 1]; });
+    if (!inScene) this.scene.remove(o.g);
+  }
+  /** The packs on each side, built (and their shaders compiled) while nothing happens. */
+  setNeighbors(prev: PackDef, next: PackDef) {
+    this.nb = { prev, next };
+    const idle = (window as Window & { requestIdleCallback?: (f: () => void) => void }).requestIdleCallback ?? ((f: () => void) => setTimeout(f, 200));
+    idle(() => { for (const d of [next, prev]) { const o = this.build(d); this.prepare(o); } });
+  }
+
   setPack(def: PackDef, dir = 0) {
     const o = this.build(def);
-    if (this.cur && this.cur !== o) { const old = this.cur; old.leaving = { t: 0, dir: dir || 1 }; this.leavers = this.leavers.filter((x) => x !== o); this.leavers.push(old); }
-    if (this.cur !== o) {
-      this.scene.add(o.g); o.enter = { t: 0, dir }; o.leaving = null;
-      if (!o.compiled) {
-        // compile every shader of this pack now (cards and photo layers included), so the
-        // first tear / fan-out never stalls on a shader compile
-        o.compiled = true;
-        const prev = [o.cards.visible, ...o.heroes.map((h) => h.visible)];
-        o.cards.visible = true; o.heroes.forEach((h) => { h.visible = true; });
-        try { this.renderer.compile(this.scene, this.camera); } catch { /* best effort */ }
-        o.cards.visible = prev[0]; o.heroes.forEach((h, i) => { h.visible = prev[i + 1]; });
-      }
+    if (o === this.cur) return;
+    const sp = this.spacing();
+    // the new pack starts where it is (the neighbour the finger was pulling in) or just off-screen
+    const fromPeek = this.peek === o && !!o.g.parent;
+    const startX = fromPeek ? o.g.position.x : dir * sp;
+    if (this.cur) {
+      const old = this.cur;
+      old.leaving = { t: 0, from: old.g.position.x, to: -(dir || 1) * sp * 1.1 };
+      this.leavers = this.leavers.filter((x) => x !== old && x !== o); this.leavers.push(old);
     }
+    this.leavers = this.leavers.filter((x) => x !== o);
+    if (this.peek && this.peek !== o && !this.leavers.includes(this.peek)) this.scene.remove(this.peek.g);
+    this.peek = null;
+    o.leaving = null; o.enter = dir === 0 ? { t: 0, dir: 0 } : null;
+    if (!o.g.parent) this.scene.add(o.g);
+    this.prepare(o);
     this.cur = o; this.resetPack(o);
+    this.slide = startX; o.g.position.x = startX;
     (this.dust.material as THREE.PointsMaterial).color = new THREE.Color(def.palette.ink);
     this.kick();
   }
@@ -333,7 +367,7 @@ export class BoosterStage {
     o.mats.forEach((m) => fade(m, 1)); o.alpha = 1;
     o.cards.position.set(0, 0, 0); o.cards.rotation.set(0, 0, 0);
     o.cards.children.forEach((m, i) => { m.position.set(0, -0.2, 0.012 - i * 0.006); m.rotation.set(0, 0, 0); });
-    this.deform(o, 0); this.lastTear = 0; this.vyaw = 0;
+    this.deform(o, 0); this.lastTear = 0;
     if (!keepPose) this.yaw = 0;
   }
   /** Switches between turntable and opening; pose and camera glide there instead of jumping. */
@@ -351,26 +385,40 @@ export class BoosterStage {
   private bindPointer() {
     const c = this.canvas;
     c.style.touchAction = 'none';
-    c.addEventListener('pointerdown', (e) => { this.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, moved: 0, startTear: this.tear, t: performance.now() }; c.setPointerCapture(e.pointerId); this.vyaw = 0; this.kick(); });
+    c.addEventListener('pointerdown', (e) => {
+      this.drag = { x: e.clientX, y: e.clientY, lx: e.clientX, moved: 0, startTear: this.tear, t: performance.now(), s0: this.slide };
+      this.vel = [{ x: e.clientX, t: performance.now() }];
+      c.setPointerCapture(e.pointerId); this.kick();
+    });
     c.addEventListener('pointermove', (e) => {
       if (!this.drag) {
         if (this.mode === 'idle' && e.pointerType === 'mouse') { const b = c.getBoundingClientRect(); this.hover = { x: (e.clientX - b.left) / b.width - 0.5, y: (e.clientY - b.top) / b.height - 0.5 }; this.kick(); }
         return;
       }
       const dx = e.clientX - this.drag.lx; this.drag.lx = e.clientX; this.drag.moved += Math.abs(dx) + Math.abs(e.movementY || 0);
-      if (this.mode === 'idle') { this.yaw += dx * 0.012; this.vyaw = dx * 0.012; this.pitch = clamp((e.clientY - this.drag.y) * 0.004, -0.35, 0.35); }
-      else if (this.torn === 0 && !this.autoT) {
+      const now = performance.now(); this.vel.push({ x: e.clientX, t: now }); while (this.vel.length > 2 && now - this.vel[0].t > 90) this.vel.shift();
+      if (this.mode === 'idle') {
+        // the pack follows the finger 1:1 (carousel); the next one slides in from the side
+        const worldPerPx = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.position.z * this.camera.aspect) / Math.max(1, c.clientWidth);
+        this.slide = this.drag.s0 + (e.clientX - this.drag.x) * worldPerPx;
+        this.pitch = clamp((e.clientY - this.drag.y) * 0.003, -0.25, 0.25);
+      } else if (this.torn === 0 && !this.autoT) {
         const p = clamp(this.drag.startTear + Math.abs(e.clientX - this.drag.x) / (c.clientWidth * 0.5), 0, 1);
         if (p > this.tear) { this.tear = p; this.emit('tearing', p); }
         if (this.tear >= 1) this.finishTear();
       }
       this.kick();
     });
-    const up = () => {
+    const up = (e: PointerEvent) => {
       if (!this.drag) return;
-      const { moved, x, lx, t } = this.drag; this.drag = null; this.pitch = 0;
-      if (moved < 8) this.emit('tap');
-      else if (this.mode === 'idle' && Math.abs(lx - x) > 90 && performance.now() - t < 350) { this.vyaw = 0; this.emit('swipe', lx < x ? 1 : -1); }
+      const { moved } = this.drag; this.drag = null; this.pitch = 0;
+      const v0 = this.vel[0], v = v0 ? (e.clientX - v0.x) / Math.max(16, performance.now() - v0.t) : 0; // px per ms
+      if (moved < 8 && e.type === 'pointerup') this.emit('tap');
+      else if (this.mode === 'idle') {
+        const sp = this.spacing();
+        const dir = Math.abs(v) > 0.3 ? (v < 0 ? 1 : -1) : Math.abs(this.slide) > sp * 0.18 ? (this.slide < 0 ? 1 : -1) : 0;
+        if (dir && e.type === 'pointerup') this.emit('swipe', dir); // otherwise the spring brings it back to the centre
+      }
       this.kick();
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
@@ -421,9 +469,27 @@ export class BoosterStage {
     }
   }
 
+  /** Shows the neighbour the finger is pulling in (left: next pack, right: previous one). */
+  private updatePeek(lean: number, sp: number, t: number, float: number) {
+    const want = this.mode === 'idle' && Math.abs(lean) > 0.004 ? (lean < 0 ? this.nb.next : this.nb.prev) : undefined;
+    const side = lean < 0 ? 1 : -1;
+    const pk = want ? this.build(want) : null;
+    if (this.peek && this.peek !== pk && this.peek !== this.cur && !this.leavers.includes(this.peek)) this.scene.remove(this.peek.g);
+    if (!pk || pk === this.cur) { this.peek = null; return; }
+    if (this.peek !== pk) { this.resetPack(pk); this.peek = pk; this.prepare(pk); if (!pk.g.parent) this.scene.add(pk.g); pk.leaving = null; this.leavers = this.leavers.filter((x) => x !== pk); }
+    const x = this.slide + side * sp;
+    pk.g.position.set(x, Math.sin(t * 1.3 + 1) * 0.06 * float, 0);
+    pk.g.rotation.set(0, -(x / sp) * 0.55, 0);
+    pk.g.scale.setScalar(1 - Math.min(0.18, Math.abs(x / sp) * 0.18));
+  }
+
   private loop = (now: number) => {
     this.raf = 0;
     if (!this.host || !this.onScreen || document.hidden) return;
+    // phones, pack just floating: 30 images per second are plenty and leave the rest of the app smooth
+    if (this.coarse && this.mode === 'idle' && !this.drag && this.slide === 0 && !this.peek && !this.leavers.length && !this.cur?.enter && !this.cur?.fade && (this.skip = !this.skip)) {
+      this.raf = requestAnimationFrame(this.loop); return;
+    }
     const dt = Math.min(0.05, (now - (this.last || now)) / 1000); this.last = now;
     const t = (now - this.t0) / 1000;
     const float = this.reduced ? 0 : 1;
@@ -431,14 +497,20 @@ export class BoosterStage {
     this.camera.position.z += (this.camTarget - this.camera.position.z) * k;
     const o = this.cur;
     if (o) {
-      if (o.enter) { o.enter.t += dt * 2.6; const e = ease(o.enter.t); o.g.position.x = (1 - e) * 2.2 * o.enter.dir; o.g.scale.setScalar(0.7 + 0.3 * e); if (o.enter.t >= 1) o.enter = null; }
+      // carousel spring: back to the centre whenever the finger is not holding the pack
+      if (!this.drag || this.mode !== 'idle') this.slide += (0 - this.slide) * (1 - Math.exp(-dt * 11));
+      if (Math.abs(this.slide) < 1e-4) this.slide = 0;
+      const sp = this.spacing();
+      const lean = this.slide / sp;
+      o.g.position.x = this.slide;
+      const sc = 1 - Math.min(0.18, Math.abs(lean) * 0.18);
+      if (o.enter) { o.enter.t += dt * 2.6; o.g.scale.setScalar(sc * (0.7 + 0.3 * ease(o.enter.t))); if (o.enter.t >= 1) o.enter = null; }
+      else o.g.scale.setScalar(sc);
+      this.updatePeek(lean, sp, t, float);
       if (this.mode === 'idle') {
-        if (!this.drag) {
-          this.vyaw *= 0.94; this.yaw += this.vyaw;
-          if (Math.abs(this.vyaw) < 0.002) { const target = Math.round(this.yaw / Math.PI) * Math.PI; this.yaw += (target - this.yaw) * 0.06; }
-        }
+        this.yaw += (0 - this.yaw) * k;
         const hy = this.hover ? this.hover.x * 0.5 : 0, hp = this.hover ? this.hover.y * 0.3 : 0;
-        o.g.rotation.y = this.yaw + Math.sin(t * 0.7) * 0.22 * float + hy;
+        o.g.rotation.y = this.yaw - lean * 0.55 + Math.sin(t * 0.7) * 0.18 * float + hy;
         o.g.rotation.x = this.pitch + Math.sin(t * 0.9) * 0.05 * float + hp;
         o.g.rotation.z = Math.sin(t * 0.6) * 0.04 * float;
         if (!o.enter) o.g.position.y = Math.sin(t * 1.3) * 0.06 * float;
@@ -503,7 +575,11 @@ export class BoosterStage {
         if (b.fade.t >= 1) { out.visible = false; b.shown = 1 - b.shown; b.hasPhoto = true; b.fade = null; }
       } else if (b.hasPhoto) (out.material as HeroMat).opacity = b.alpha;
     }
-    for (const lv of this.leavers) { lv.leaving!.t += dt * 2.6; const e = ease(lv.leaving!.t); lv.g.position.x = -e * 2.2 * lv.leaving!.dir; lv.g.scale.setScalar(1 - 0.3 * e); if (lv.leaving!.t >= 1) { this.scene.remove(lv.g); lv.leaving = null; } }
+    for (const lv of this.leavers) {
+      const L0 = lv.leaving!; L0.t += dt * 3.2; const e = ease(L0.t);
+      lv.g.position.x = L0.from + (L0.to - L0.from) * e; lv.g.scale.setScalar(0.85 - 0.15 * e); lv.g.rotation.y = -(lv.g.position.x / this.spacing()) * 0.55;
+      if (L0.t >= 1) { if (lv !== this.cur && lv !== this.peek) this.scene.remove(lv.g); lv.leaving = null; }
+    }
     this.leavers = this.leavers.filter((lv) => lv.leaving);
     const dp = this.dust.geometry.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < dp.count; i++) { let y = dp.getY(i) + dt * (0.04 + (i % 5) * 0.012) * float; if (y > 1.4) y = -1.4; dp.setY(i, y); }

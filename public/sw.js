@@ -1,6 +1,6 @@
 /* Lexika service worker: the app opens instantly and offline; card pictures are kept on the phone. */
-const SHELL = 'lexika-shell-v1';
-const PICS = 'lexika-pics-v1';
+const SHELL = 'lexika-shell-v2';
+const PICS = 'lexika-pics-v2'; // v1 could hold failed pictures (opaque responses): dropped
 const MAX_PICS = 600;
 
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['./', './index.html', './icon-192.png', './icons/emblem-std.webp']).catch(() => {}))); });
@@ -18,11 +18,11 @@ self.addEventListener('fetch', (e) => {
   const req = e.request; if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Wikipedia pictures: cache first (they never change for a given URL)
-  if (url.hostname === 'upload.wikimedia.org') {
+  if (url.hostname === 'upload.wikimedia.org' || url.hostname === 'thumb.wikimedia.org') {
     e.respondWith(caches.open(PICS).then(async (c) => {
       const hit = await c.match(req); if (hit) return hit;
       const res = await fetch(req);
-      if (res.ok || res.type === 'opaque') { c.put(req, res.clone()); trim(); }
+      if (res.ok) { c.put(req, res.clone()); trim(); } // never keep an error (a 429 would stick forever)
       return res;
     }));
     return;

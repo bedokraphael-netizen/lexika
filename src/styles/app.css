@@ -1,5 +1,5 @@
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bg-0); }
+html, body { margin: 0; height: 100%; background: var(--bg-0); overflow-x: hidden; overflow-x: clip; }
 body {
   font-family: var(--font-ui);
   color: var(--ink);
@@ -53,7 +53,7 @@ a { color: #9fb6ff; }
 .badge { position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
 .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
 
-.main { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable;
+.main { flex: 1; overflow-y: auto; overflow-x: hidden; overflow-x: clip; -webkit-overflow-scrolling: touch; scrollbar-gutter: stable;
   padding: calc(var(--header-h) + 20px + var(--safe-top)) 0 calc(var(--tabbar-h) + 28px + var(--safe-bottom)); }
 .screen { width: min(1100px, 100%); margin: 0 auto; padding: 0 16px; animation: screen-in var(--t-med) var(--ease-out); }
 @keyframes screen-in { from { opacity: 0; transform: translateY(8px); } }
@@ -328,7 +328,7 @@ html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-mo
 .fallback-pack span { font-family: var(--font-display); font-size: 34px; letter-spacing: .06em; }
 .fallback-pack b { font-size: 22px; text-transform: uppercase; }
 
-.pack-chips { width: min(100%, 560px); margin: 12px auto 0; padding: 2px 8px 8px; scroll-snap-type: x proximity; -webkit-mask: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
+.pack-chips { width: min(100%, 560px); margin: 12px auto 0; padding: 2px calc(50% - 44px) 8px; scroll-snap-type: x proximity; -webkit-mask: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
 .pack-chips .chip { scroll-snap-align: center; }
 @media (min-width: 900px) { .pack-chips { flex-wrap: wrap; justify-content: center; -webkit-mask: none; mask: none; } }
 
@@ -561,3 +561,22 @@ button, a, [role='button'], .tile, .card { touch-action: manipulation; }
 .vit-swatch[aria-pressed='true'] { box-shadow: 0 0 0 3px #fff, 0 3px 8px rgba(0,0,0,.35); }
 .vit-swatch.custom { position: relative; overflow: hidden; background: conic-gradient(red, yellow, lime, cyan, blue, magenta, red); }
 .vit-swatch.custom input { position: absolute; inset: -6px; opacity: 0; cursor: pointer; }
+
+/* =====================================================================================
+ * PHONES, part 2 — every frame counts. Nothing under the blurred bars moves by itself, card
+ * thumbnails in lists drop their blend layers (they are tiny: the full card keeps everything),
+ * and continuous animations are kept to what is on screen.
+ * ===================================================================================== */
+@media (pointer: coarse) {
+  .galaxy canvas { animation: none; transform: none; }
+  .galaxy .tw:nth-child(n + 7) { display: none; }
+  .header, .tabbar { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); background: rgba(14, 17, 38, 0.78); }
+  .card.thumb .foil, .card.thumb .sunpillar, .card.thumb .c-art .holo, .card.thumb .c-art .cosmos, .card.thumb .aurora, .card.thumb .glare, .card.thumb .cfx { display: none; }
+  .card.thumb .sweep, .card.thumb:hover .sweep { display: none; }
+  .card.thumb .c-type .b3d { filter: none; }
+  .card.thumb .face { box-shadow: 0 0.6cqw 1.4cqw rgba(0, 0, 0, 0.35); }
+  .card.thumb.r5 .frame { animation: none; }
+  .vit-slot { animation: none; transform: translateZ(18px) rotateX(-4deg); }
+  .reveal .sparks i:nth-child(n + 9) { display: none; }
+  .shop-art .pack-thumb { transition: none; }
+}
