@@ -113,7 +113,11 @@ export async function refresh() {
     pin(show);
     const missing = show.filter((id) => !getCard(id));
     if (missing.length) void ensureCards([...new Set(missing)]);
-    if (del.length) apply(del);
+    if (del.length) {
+      const ids = del.map((d) => d.card_id).filter((x): x is number => !!x && !getCard(x));
+      if (ids.length) await Promise.race([ensureCards(ids), new Promise((r) => setTimeout(r, 2500))]);
+      apply(del);
+    }
     void pushProfile();
   } catch (e) {
     console.warn('social refresh', e);
