@@ -164,11 +164,6 @@ h1, h2, h3 { margin: 0; font-family: var(--font-card); font-weight: 600; letter-
 .sheet.fade:not(.closing) { animation: fade-in 260ms var(--ease-out); }
 @keyframes sheet-in { from { transform: translate(-50%, 100%); } }
 @keyframes sheet-out { to { transform: translate(-50%, 100%); } }
-@media (min-width: 820px) {
-  .sheet { bottom: auto; top: 50%; transform: translate(-50%, -50%); border-radius: 30px; border-bottom: 1px solid var(--glass-border); max-height: calc(100dvh - 48px); }
-  @keyframes sheet-in { from { transform: translate(-50%, -46%) scale(0.96); opacity: 0; } }
-  @keyframes sheet-out { to { transform: translate(-50%, -47%) scale(0.97); opacity: 0; } }
-}
 .sheet-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 8px 20px; }
 .sheet-head h2 { flex: 1; font-family: var(--font-display); font-weight: 400; font-size: 24px; letter-spacing: .01em; }
 .sheet-grip { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.25); margin: 8px auto 0; }
@@ -184,12 +179,6 @@ h1, h2, h3 { margin: 0; font-family: var(--font-card); font-weight: 600; letter-
 .booster-top { width: 100%; }
 .booster-side { display: flex; flex-direction: column; align-items: center; }
 .stage { position: relative; width: 100%; height: clamp(300px, calc(100dvh - var(--header-h) - var(--tabbar-h) - 340px), 640px); touch-action: pan-y; }
-@media (min-width: 900px) {
-  .boosters { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); grid-template-rows: auto 1fr; align-items: center; column-gap: 24px; }
-  .booster-top { grid-column: 1 / -1; }
-  .stage { height: clamp(420px, calc(100dvh - var(--header-h) - var(--tabbar-h) - 120px), 720px); }
-  .pack-info h2 { font-size: 46px; }
-}
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; outline: none; }
 .stage .nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; }
 .stage .nav.prev { left: 4px; } .stage .nav.next { right: 4px; }
@@ -330,7 +319,6 @@ html[data-motion='reduce'] *, html[data-motion='reduce'] *::before, html[data-mo
 
 .pack-chips { width: min(100%, 560px); margin: 12px auto 0; padding: 2px calc(50% - 44px) 8px; scroll-snap-type: x proximity; -webkit-mask: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); mask: linear-gradient(90deg, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
 .pack-chips .chip { scroll-snap-align: center; }
-@media (min-width: 900px) { .pack-chips { flex-wrap: wrap; justify-content: center; -webkit-mask: none; mask: none; } }
 
 /* =====================================================================================
  * Reveal moments, scaled by rarity
@@ -580,3 +568,24 @@ button, a, [role='button'], .tile, .card { touch-action: manipulation; }
   .reveal .sparks i:nth-child(n + 9) { display: none; }
   .shop-art .pack-thumb { transition: none; }
 }
+
+
+/* =====================================================================================
+ * PHONE FORMAT ONLY. On a computer or a tablet the app is a phone-sized column in the middle
+ * of the screen (fixed bars, sheets and overlays stay inside it: the column is their containing
+ * block). Held sideways, a phone shows a "turn me" card: Lexika is played upright.
+ * ===================================================================================== */
+html { background: radial-gradient(120% 80% at 50% 20%, #1a1f4d, #04050d 70%); }
+.app { max-width: 480px; margin-inline: auto; transform: translateZ(0); overflow: hidden; box-shadow: 0 0 0 1px rgba(255,255,255,.06), 0 0 80px rgba(0,0,0,.6); }
+.app .header { width: calc(100% - 16px); }
+.app .tabbar { width: calc(100% - 16px); }
+.app .sheet { width: 100%; }
+.rotate-lock { display: none; }
+@media (orientation: landscape) and (max-height: 560px) {
+  .rotate-lock { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center; padding: 24px;
+    background: radial-gradient(120% 90% at 50% 30%, #1d2466, #050713 70%); color: #fff; font-weight: 700; }
+  .rotate-lock svg { width: 64px; height: 64px; animation: turn-me 2.2s ease-in-out infinite; }
+  .rotate-lock p { margin: 0; max-width: 320px; color: rgba(255,255,255,.8); font-weight: 600; }
+  .app { visibility: hidden; }
+}
+@keyframes turn-me { 0%, 25% { transform: rotate(-90deg); } 55%, 100% { transform: rotate(0deg); } }

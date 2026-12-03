@@ -1,4 +1,5 @@
 import { Avatar, photoToAvatar } from '../components/Avatar';
+import { BUILD } from '../../build';
 import { FRAMES, LIGHTS, SWATCHES, Vitrine, WALLS, readStyle, type VitrineStyle } from '../components/Vitrine';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { PulledCard, Rarity } from '../../domain/types';
@@ -155,6 +156,7 @@ export function Profile({ top }: { top: boolean }) {
         <button class="btn small danger" style="margin-top:12px" onClick={() => { if (confirm('Effacer toute ta progression sur cet appareil ? Cette action est définitive.')) { resetGame(); toast('Nouvelle partie'); } }}>Recommencer à zéro</button>
         <p class="dim" style="font-size:12px;margin:12px 0 0">Textes et images issus de Wikipédia (licence CC BY-SA 4.0) et de Wikimedia Commons. Lexika n’est pas affilié à la Wikimedia Foundation.</p>
       </div>
+      <p class="dim" style="text-align:center;font-size:12px;margin-top:18px">Version {BUILD}</p>
     </Sheet>
   );
 }
