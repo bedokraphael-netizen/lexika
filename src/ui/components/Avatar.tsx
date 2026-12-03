@@ -3,7 +3,7 @@ export function Avatar({ name, src, size = 36, me = false }: { name: string; src
   const hue = [...(name || 'L')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
   return (
     <span class="avatar" style={{ width: `${size}px`, height: `${size}px`, fontSize: `${Math.round(size * 0.42)}px`, ...(me || src ? {} : { background: `hsl(${hue} 62% 46%)` }) }} aria-hidden="true">
-      {src ? <img src={src} alt="" draggable={false} /> : (name || 'L')[0].toUpperCase()}
+      {src && src.startsWith('data:image/') ? <img src={src} alt="" draggable={false} /> : (name || 'L')[0].toUpperCase()}
     </span>
   );
 }

@@ -99,7 +99,7 @@ export async function refresh() {
     const sellerIds = [...new Set((li.data ?? []).map((l: PlayerListing) => l.seller))].filter((s) => s !== uid && !ids.includes(s));
     const [pf, ps] = await Promise.all([
       ids.length ? c.from('profiles').select('*').in('id', ids) : Promise.resolve({ data: [] as Profile[] }),
-      sellerIds.length ? c.from('profiles').select('id,name,avatar').in('id', sellerIds) : Promise.resolve({ data: [] as Profile[] }),
+      sellerIds.length ? c.rpc('seller_cards', { p_ids: sellerIds }) : Promise.resolve({ data: [] as Profile[] }),
     ]);
     friends.value = ((pf.data ?? []) as Profile[]).sort((a, b) => b.score - a.score);
     trades.value = (tr.data ?? []) as Trade[];
