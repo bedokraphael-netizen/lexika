@@ -1,5 +1,5 @@
 /* Lexika service worker: the app opens instantly and offline; card pictures are kept on the phone. */
-const SHELL = 'lexika-shell-v3';
+const SHELL = 'lexika-shell-v4';
 const PICS = 'lexika-pics-v2'; // v1 could hold failed pictures (opaque responses): dropped
 const MAX_PICS = 600;
 
@@ -30,7 +30,8 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return; // APIs (Wikipedia, Supabase) always go to the network
   // the page itself: network first so a new version shows up at once, cache when offline
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then((res) => { caches.open(SHELL).then((c) => c.put('./index.html', res.clone())); return res; }).catch(() => caches.match('./index.html')));
+    // no-cache: always ask the server (GitHub keeps pages 10 min in the browser cache otherwise)
+    e.respondWith(fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => { if (res.ok) caches.open(SHELL).then((c) => c.put('./index.html', res.clone())); return res; }).catch(() => caches.match('./index.html')));
     return;
   }
   // hashed build files, fonts, icons: cache first
