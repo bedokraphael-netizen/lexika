@@ -21,32 +21,42 @@ async function photoFor(kind: string): Promise<string | undefined> {
   return urls[0];
 }
 
+/** One pack at a time, between frames: the shop never freezes while its pictures are drawn. */
+let queue: Promise<unknown> = Promise.resolve();
+const nextIdle = () => new Promise<void>((r) => {
+  const ric = (window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  if (ric) ric(() => r(), { timeout: 300 }); else setTimeout(r, 16);
+});
+
 async function render(def: PackDef): Promise<string> {
   const [{ drawFront, photoCanvas, packStyle, HERO, TX, TY }] = await Promise.all([import('../opening/packArt'), document.fonts?.ready]);
-  const c = document.createElement('canvas'); c.width = TX; c.height = TY;
+  // drawn straight at thumbnail size (the pack art is scaled, not shrunk afterwards): 1/16 of the pixels
+  const W = 256, Hh = 400, k = W / TX;
+  const c = document.createElement('canvas'); c.width = W; c.height = Hh;
   const g = c.getContext('2d')!;
+  g.scale(k, Hh / TY);
   drawFront(g, def, 174, 77, TY - 77);
   const src = await photoFor(def.kind);
   if (src) {
     try {
       const img = await loadImg(src);
-      g.drawImage(photoCanvas(img, packStyle(def.kind).shape, 1), HERO.x, HERO.y, HERO.w, HERO.h);
+      g.drawImage(photoCanvas(img, packStyle(def.kind).shape, 0.4), HERO.x, HERO.y, HERO.w, HERO.h);
     } catch { /* the emblem stays in the window */ }
   }
-  // foil sheen across the pack
   const sh = g.createLinearGradient(0, 0, TX, TY);
   sh.addColorStop(0.3, 'rgba(255,255,255,0)'); sh.addColorStop(0.45, 'rgba(255,255,255,.22)'); sh.addColorStop(0.6, 'rgba(255,255,255,0)');
   g.fillStyle = sh; g.fillRect(0, 0, TX, TY);
-  const out = document.createElement('canvas'); out.width = 256; out.height = 400;
-  const o = out.getContext('2d')!; o.imageSmoothingQuality = 'high'; o.drawImage(c, 0, 0, 256, 400);
-  try { return out.toDataURL('image/webp', 0.86); } catch { return ''; }
+  // encoded off the main thread
+  const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/webp', 0.86));
+  return blob ? URL.createObjectURL(blob) : '';
 }
+const queued = (def: PackDef) => { const p = queue.then(nextIdle).then(() => render(def)); queue = p.catch(() => {}); return p; };
 
 export function PackThumb({ def }: { def: PackDef }) {
   const [url, setUrl] = useState('');
   useEffect(() => {
     let p = made.get(def.kind);
-    if (!p) { p = render(def); made.set(def.kind, p); }
+    if (!p) { p = queued(def); made.set(def.kind, p); }
     let live = true;
     void p.then((u) => { if (live) setUrl(u); });
     return () => { live = false; };

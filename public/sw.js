@@ -1,5 +1,5 @@
 /* Lexika service worker: the app opens instantly and offline; card pictures are kept on the phone. */
-const SHELL = 'lexika-shell-v4';
+const SHELL = 'lexika-shell-v5';
 const PICS = 'lexika-pics-v2'; // v1 could hold failed pictures (opaque responses): dropped
 const MAX_PICS = 600;
 

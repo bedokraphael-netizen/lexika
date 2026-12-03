@@ -25,8 +25,14 @@ function fontsReady() {
   return Promise.race([Promise.all([f.load('100px "Lilita One"'), f.load('900 40px "Nunito Variable"')]).then(() => {}), new Promise<void>((r) => setTimeout(r, 1500))]);
 }
 let sharedStage: BoosterStage | null = null;
+/** Asked once per session: creating a WebGL context is expensive (~50 ms on a phone), and browsers
+ *  only allow a handful at a time — re-checking on every render used to cost a frame per tear step. */
+let hasGL: boolean | undefined;
 function webglAvailable() {
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+  if (hasGL !== undefined) return hasGL;
+  try { const c = document.createElement('canvas'); const g = c.getContext('webgl2') || c.getContext('webgl'); hasGL = !!g; (g as WebGLRenderingContext | null)?.getExtension('WEBGL_lose_context')?.loseContext(); }
+  catch { hasGL = false; }
+  return hasGL;
 }
 
 /**
@@ -83,7 +89,7 @@ export function Boosters() {
     st.setHandlers({
       tap: () => { if (phaseRef.current === 'idle') void start(); },
       swipe: (d?: number) => { if (phaseRef.current === 'idle') move(d ?? 1); },
-      tearing: (p?: number) => setTear(p ?? 0),
+      tearing: (p?: number) => setTear((p ?? 0) > 0 ? 1 : 0), // only the hint text depends on it: one render, not one per frame
       torn: () => { void onTorn(); },
     }); // replaced on each render so the handlers always see fresh state
   });
@@ -118,7 +124,8 @@ export function Boosters() {
     return () => { alive = false; };
   }, [ready, idx]);
 
-  useEffect(() => centerChip(idx, false), []);
+  // the chip row is rebuilt each time the screen comes back to idle (after an opening): re-centre it
+  useEffect(() => { if (phase === 'idle') centerChip(idxRef.current, false); }, [phase]);
   // the packs on each side are ready before the finger pulls them in
   useEffect(() => {
     if (!ready) return;
@@ -172,8 +179,10 @@ export function Boosters() {
       return im.decode().catch(() => {});
     }));
     setPulled(got);
-    if (stageRef.current) { setPhase('emerge'); await new Promise((r) => setTimeout(r, 450)); await stageRef.current.emerge(); }
-    await Promise.race([decoded, new Promise((r) => setTimeout(r, 1200))]);
+    if (stageRef.current) { setPhase('emerge'); await new Promise((r) => setTimeout(r, 220)); await stageRef.current.emerge(); }
+    // the cards arrive face down: their pictures keep decoding while the first one is turned over,
+    // so the reveal never waits for the network
+    void decoded;
     setPhase('reveal');
   }
 

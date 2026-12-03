@@ -22,7 +22,7 @@ interface Props<T> {
 export function VirtualGrid<T>({ items, minWidth, gap = 14, aspect = 88 / 63, extra = 0, overscan = 3, render, keyOf }: Props<T>) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  const [range, setRange] = useState<[number, number]>([0, 8]);
+  const [range, setRange] = useState<[number, number]>([0, 4]); // the first screenful; the rest follows on the next frame
 
   useLayoutEffect(() => {
     const el = ref.current; if (!el) return;
@@ -40,18 +40,23 @@ export function VirtualGrid<T>({ items, minWidth, gap = 14, aspect = 88 / 63, ex
     const root = scrollRoot.el; const el = ref.current;
     if (!root || !el) return;
     let frame = 0;
+    // where the grid starts inside the scroller, measured once (reading layout on every scroll
+    // frame forced the browser to recompute the page while it was scrolling)
+    let base = el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
     const update = () => {
       frame = 0;
-      const top = el.getBoundingClientRect().top - root.getBoundingClientRect().top;
+      const top = base - root.scrollTop;
       const first = Math.max(0, Math.floor(-top / rowH) - overscan);
       const last = Math.min(rows, Math.ceil((root.clientHeight - top) / rowH) + overscan);
       setRange((r) => (r[0] === first && r[1] === last ? r : [first, last]));
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    const onResize = () => { base = el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop; onScroll(); };
+    const ro = new ResizeObserver(onResize); if (el.parentElement) ro.observe(el.parentElement);
     update();
     root.addEventListener('scroll', onScroll, { passive: true });
-    addEventListener('resize', onScroll);
-    return () => { root.removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); cancelAnimationFrame(frame); };
+    addEventListener('resize', onResize);
+    return () => { root.removeEventListener('scroll', onScroll); removeEventListener('resize', onResize); ro.disconnect(); cancelAnimationFrame(frame); };
   }, [rowH, rows, overscan]);
 
   const out: ComponentChildren[] = [];

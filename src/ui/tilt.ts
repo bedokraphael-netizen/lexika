@@ -55,16 +55,17 @@ export function attachTilt(el: HTMLElement, opts: TiltOptions = {}): () => void 
   const s: Spring = { el, x: 0, y: 0, vx: 0, vy: 0, tx: 0, ty: 0, g: 0, vg: 0, tg: 0, max: opts.max ?? 14, idle: !!opts.idle && !reduced(), t0: performance.now() };
   if (reduced()) s.max = 0;
   springs.add(s);
+  let rect: DOMRect | null = null; // measured when the finger/pointer arrives, not on every move
   const move = (e: PointerEvent) => {
-    const b = el.getBoundingClientRect();
+    const b = (rect ??= el.getBoundingClientRect());
     s.tx = Math.max(-1, Math.min(1, ((e.clientX - b.left) / b.width) * 2 - 1));
     s.ty = Math.max(-1, Math.min(1, ((e.clientY - b.top) / b.height) * 2 - 1));
     s.tg = 1;
     wake();
   };
-  const leave = () => { s.tx = 0; s.ty = 0; s.tg = 0; wake(); };
+  const leave = () => { s.tx = 0; s.ty = 0; s.tg = 0; rect = null; wake(); };
   el.addEventListener('pointermove', move);
-  el.addEventListener('pointerdown', move);
+  el.addEventListener('pointerdown', (e) => { rect = null; move(e); });
   el.addEventListener('pointerleave', leave);
   el.addEventListener('pointercancel', leave);
   const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') { leave(); enableGyro(); } };

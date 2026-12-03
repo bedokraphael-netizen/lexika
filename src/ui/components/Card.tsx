@@ -94,16 +94,17 @@ function Badge({ type, rarity }: { type: CardType; rarity: number }) {
 
 function titleClass(t: string) { return t.length > 26 ? 'xlong' : t.length > 18 ? 'long' : ''; }
 
-function Front({ card, shiny, px, eager, type }: { card: CardData; shiny: boolean; px: number; eager: boolean; type: CardType }) {
+/** Touch screens: thumbnails in lists skip the light layers (blend modes cost a lot on phones). */
+const COARSE = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
+
+function Front({ card, shiny, px, eager, type, lite }: { card: CardData; shiny: boolean; px: number; eager: boolean; type: CardType; lite: boolean }) {
   const blurb = useMemo(() => cardBlurb(card.extract), [card.extract]);
   const artWidth = card.rarity >= 4 ? px : px * 0.9;
   return (
     <div class="frame">
       <div class="inner">
-        <div class="burstbg" />
-        <div class="stock" />
-        <div class="foil" />
-        <div class="sunpillar" />
+        {card.rarity === 3 && <div class="burstbg" />}
+        {!lite && <><div class="stock" /><div class="foil" /><div class="sunpillar" /></>}
         <header class="c-head">
           <Badge type={type} rarity={card.rarity} />
           <span class={`c-title ${titleClass(card.title)}`}>{card.title}</span>
@@ -117,9 +118,9 @@ function Front({ card, shiny, px, eager, type }: { card: CardData; shiny: boolea
           <Img src={card.image} w={card.imageW} h={card.imageH} alt={card.title} width={artWidth} eager={eager}
             frameAspect={card.rarity >= 4 ? 63 / 88 : card.rarity === 3 ? 1.22 : 1.46} />
           {card.rarity === 5 && <div class="rainbow" />}
-          <div class="holo" />
-          <div class="cosmos" />
-          {card.rarity === 5 && <div class="aurora" />}
+          {!lite && card.rarity >= 2 && <div class="holo" />}
+          {!lite && (card.rarity >= 2 || shiny) && <div class="cosmos" />}
+          {!lite && card.rarity === 5 && <div class="aurora" />}
         </div>
         <div class="c-strip">{card.label}</div>
         <p class="c-text">{blurb}</p>
@@ -133,7 +134,7 @@ function Front({ card, shiny, px, eager, type }: { card: CardData; shiny: boolea
           <span class="c-sym" title={RARITY_NAMES[card.rarity]}>{Array.from({ length: card.rarity + 1 }, () => <i />)}</span>
           <span>{TYPES[type].name} · Wikipédia</span>
         </footer>
-        <div class="sweep" />
+        {!lite && <div class="sweep" />}
       </div>
     </div>
   );
@@ -146,6 +147,7 @@ export const Card = memo(function Card({ card, shiny = false, variant = 'thumb',
   const r = card?.rarity ?? 0;
   const type = useMemo(() => (card ? cardType(card.label, card.extract) : 'savoir'), [card?.label, card?.extract]);
   const t = TYPES[type];
+  const lite = variant === 'thumb' && COARSE;
   const label = card ? `${card.title}, ${RARITY_NAMES[r]}, ${t.name}${shiny ? ', brillante' : ''}` : 'Carte';
   return (
     <div ref={ref} class={`card ${variant} r${r} ${shiny ? 'is-shiny' : ''} ${flipped ? 'flipped' : ''} ${glow ? 'glow' : ''} ${card ? '' : 'skeleton'} ${cls}`}
@@ -154,9 +156,9 @@ export const Card = memo(function Card({ card, shiny = false, variant = 'thumb',
         <div class="card-tilt">
           {variant === 'full' && <div class="card-edge" />}
           <div class="face front">
-            {card ? <Front card={card} shiny={shiny} px={px} eager={eager} type={type} /> : <div class="frame"><div class="inner" /></div>}
-            {card && <CardFx type={type} rarity={r} color={t.color} dark={t.dark} />}
-            <div class="glare" />
+            {card ? <Front card={card} shiny={shiny} px={px} eager={eager} type={type} lite={lite} /> : <div class="frame"><div class="inner" /></div>}
+            {card && !lite && <CardFx type={type} rarity={r} color={t.color} dark={t.dark} />}
+            {variant === 'full' && <div class="glare" />}
           </div>
           {variant === 'full' && card && <Fx3D type={type} rarity={r} />}
           {(variant === 'full' || flipped) && <div class="face back"><CardBack /><div class="glare" /></div>}

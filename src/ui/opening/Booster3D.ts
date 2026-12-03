@@ -83,10 +83,12 @@ function surfaceMaps() {
   return MAPS;
 }
 
+let CARD_BACK: THREE.CanvasTexture | null = null;
 function cardBackTexture() {
+  if (CARD_BACK) return CARD_BACK; // one for every pack
   const [c, g] = canvas(512, 716);
   cardBack(g, 512, 716);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; CARD_BACK = t; return t;
 }
 function blobTexture(color: string) {
   const [c, g] = canvas(128, 128);
@@ -142,6 +144,7 @@ export class BoosterStage {
   private camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   private cache = new Map<string, Built>();
   private textures = new Map<string, Promise<THREE.CanvasTexture | null>>();
+  private pendingPhotos = new Map<string, string[]>();
   private cur: Built | null = null;
   private leavers: Built[] = [];
   private handlers: Partial<Record<StageEvent, (v?: number) => void>> = {};
@@ -222,15 +225,17 @@ export class BoosterStage {
     const hit = this.cache.get(def.kind); if (hit) return hit;
     const [nrm, orm] = surfaceMaps();
     const style = packStyle(def.kind);
-    const [fc, fctx] = canvas(TX, TY); drawFront(fctx, def, PX(TEAR), PX(H / 2 - CR), PX(-H / 2 + CR));
+    // phones: the pack is ~400 px wide on screen, a 1024 px face only costs memory and upload time
+    const TS = this.coarse ? 0.62 : 1;
+    const [fc, fctx] = canvas(Math.round(TX * TS), Math.round(TY * TS)); fctx.scale(TS, TS); drawFront(fctx, def, PX(TEAR), PX(H / 2 - CR), PX(-H / 2 + CR));
     const front = new THREE.CanvasTexture(fc); front.colorSpace = THREE.SRGBColorSpace; front.anisotropy = 8;
-    const [bc, bctx] = canvas(TX, TY); drawBack(bctx, def, PX(H / 2 - CR), PX(-H / 2 + CR));
+    const [bc, bctx] = canvas(Math.round(TX * TS), Math.round(TY * TS)); bctx.scale(TS, TS); drawBack(bctx, def, PX(H / 2 - CR), PX(-H / 2 + CR));
     const back = new THREE.CanvasTexture(bc); back.colorSpace = THREE.SRGBColorSpace; back.anisotropy = 8;
     const f = style.foil;
     const mk = (map: THREE.Texture) => new THREE.MeshPhysicalMaterial({
       map, normalMap: nrm, normalScale: new THREE.Vector2(0.55, 0.55), roughnessMap: orm, metalnessMap: orm, roughness: f.roughness, metalness: f.metalness,
       clearcoat: f.clearcoat, clearcoatRoughness: 0.14, iridescence: f.iridescence, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 720],
-      envMapIntensity: 1.35, sheen: 0.4, sheenColor: new THREE.Color(def.palette.ink), sheenRoughness: 0.4,
+      envMapIntensity: 1.35, sheen: this.coarse ? 0 : 0.4, sheenColor: new THREE.Color(def.palette.ink), sheenRoughness: 0.4, // sheen: a whole extra lighting pass, invisible on a phone
     });
     const mf = mk(front), mb = mk(back);
     const inner = new THREE.MeshStandardMaterial({ color: 0xcfd3dc, metalness: 1, roughness: 0.35, side: THREE.BackSide });
@@ -250,7 +255,7 @@ export class BoosterStage {
     strip.add(sF, sB); pivot.add(strip); g.add(pivot);
     const cb = cardBackTexture(); const cards = new THREE.Group();
     for (let i = 0; i < def.size; i++) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.174), new THREE.MeshPhysicalMaterial({ map: cb, roughness: 0.28, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 0.35, iridescenceIOR: 1.3, envMapIntensity: 1.3, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.174), new THREE.MeshPhysicalMaterial({ map: cb, roughness: 0.28, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: this.coarse ? 0 : 0.35, iridescenceIOR: 1.3, envMapIntensity: 1.3, side: THREE.DoubleSide }));
       m.position.set(0, -0.2, 0.012 - i * 0.006); cards.add(m);
     }
     cards.visible = false; g.add(cards);
@@ -259,7 +264,33 @@ export class BoosterStage {
       heroes, shown: 0, hasPhoto: false, urls: [], urlIdx: -1, lastSwap: 0, busy: false, fade: null, alpha: 1,
     };
     this.cache.set(def.kind, o);
+    const waiting = this.pendingPhotos.get(def.kind);
+    if (waiting) { this.pendingPhotos.delete(def.kind); o.urls = waiting.slice(-10); void this.showNext(o); }
+    this.evict();
     return o;
+  }
+
+  /** Keeps at most a few packs in GPU memory: the one on screen, its neighbours, the ones moving. */
+  private evict() {
+    const MAX = this.coarse ? 4 : 6;
+    if (this.cache.size <= MAX) return;
+    const keep = new Set<Built | null | undefined>([this.cur, this.peek, ...this.leavers]);
+    for (const d of [this.nb.prev, this.nb.next]) if (d) keep.add(this.cache.get(d.kind));
+    for (const [kind, o] of this.cache) {
+      if (this.cache.size <= MAX) break;
+      if (keep.has(o)) continue;
+      this.cache.delete(kind);
+      if (o.g.parent) this.scene.remove(o.g);
+      const mats = new Set<THREE.Material>();
+      o.g.traverse((m) => {
+        const mesh = m as THREE.Mesh; if (!mesh.isMesh) return;
+        mesh.geometry.dispose();
+        (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach((x) => mats.add(x));
+      });
+      o.front.dispose(); ((o.mats[1] as THREE.MeshPhysicalMaterial).map)?.dispose();
+      mats.forEach((x) => x.dispose()); // photo textures are shared (this.textures) and stay
+      if (o.urls.length) this.pendingPhotos.set(kind, o.urls);
+    }
   }
 
   /** Loads (once) a photo as a shaped texture. CORS images only: a tainted canvas can't go to WebGL. */
@@ -271,7 +302,7 @@ export class BoosterStage {
         const img = new Image(); img.crossOrigin = 'anonymous'; img.decoding = 'async';
         img.onload = () => {
           try {
-            const t = new THREE.CanvasTexture(photoCanvas(img, packStyle(def.kind).shape));
+            const t = new THREE.CanvasTexture(photoCanvas(img, packStyle(def.kind).shape, this.coarse ? 0.5 : 0.75));
             t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; resolve(t);
           } catch { resolve(null); }
         };
@@ -286,7 +317,10 @@ export class BoosterStage {
 
   /** Featured pictures of a pack (they take turns every few seconds). */
   setPhotos(def: PackDef, urls: string[]) {
-    const o = this.build(def);
+    // a pack that is not built yet just remembers its pictures (building all 13 packs at once
+    // used to freeze the boosters screen on phones)
+    const o = this.cache.get(def.kind);
+    if (!o) { const prev = this.pendingPhotos.get(def.kind) ?? []; this.pendingPhotos.set(def.kind, [...prev, ...urls.filter((u) => u && !prev.includes(u))].slice(-10)); return; }
     const fresh = urls.filter((u) => u && !o.urls.includes(u));
     if (!fresh.length) return;
     o.urls = [...o.urls, ...fresh].slice(-10);
@@ -326,6 +360,11 @@ export class BoosterStage {
     const prev = [o.cards.visible, ...o.heroes.map((h) => h.visible)];
     o.cards.visible = true; o.heroes.forEach((h) => { h.visible = true; });
     try { this.renderer.compile(this.scene, this.camera); } catch { /* best effort */ }
+    // upload the textures now too, so the first frame that shows them (tear, cards rising) does not stall
+    try {
+      const pm = o.mats[0] as THREE.MeshPhysicalMaterial, bm = o.mats[1] as THREE.MeshPhysicalMaterial;
+      for (const t of [pm.map, bm.map, pm.normalMap, pm.roughnessMap, cardBackTexture()]) if (t) this.renderer.initTexture(t);
+    } catch { /* best effort */ }
     o.cards.visible = prev[0]; o.heroes.forEach((h, i) => { h.visible = prev[i + 1]; });
     if (!inScene) this.scene.remove(o.g);
   }
@@ -537,7 +576,7 @@ export class BoosterStage {
         }
         if (this.emergeT >= 0) {
           // the cards slide out, fan around the pack catching the light, then gather toward the viewer
-          this.emergeT = Math.min(1, this.emergeT + dt * 0.62); const e = this.emergeT;
+          this.emergeT = Math.min(1, this.emergeT + dt * 0.8); const e = this.emergeT;
           const rise = ease(e / 0.32), fan = sm((e - 0.24) / 0.3) * (1 - sm((e - 0.62) / 0.3)), come = sm((e - 0.6) / 0.4);
           const n = o.cards.children.length;
           // every card stays parallel to the others (they only turn in their own plane) and keeps

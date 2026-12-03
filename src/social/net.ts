@@ -52,6 +52,9 @@ export function showcaseStyle(p: Pick<Profile, 'showcase'>): unknown {
   return v && !Array.isArray(v) ? (v as { style?: unknown }).style : undefined;
 }
 
+/** Polling returns the same data most of the time: only a real change re-renders the screens. */
+function setIfChanged<T>(sig: { value: T }, next: T) { if (JSON.stringify(sig.value) !== JSON.stringify(next)) sig.value = next; }
+
 /* ---------------- connection + sync loop ---------------- */
 let loop: ReturnType<typeof setInterval> | undefined;
 let connecting: Promise<void> | null = null;
@@ -101,13 +104,13 @@ export async function refresh() {
       ids.length ? c.from('profiles').select('*').in('id', ids) : Promise.resolve({ data: [] as Profile[] }),
       sellerIds.length ? c.rpc('seller_cards', { p_ids: sellerIds }) : Promise.resolve({ data: [] as Profile[] }),
     ]);
-    friends.value = ((pf.data ?? []) as Profile[]).sort((a, b) => b.score - a.score);
-    trades.value = (tr.data ?? []) as Trade[];
-    playerListings.value = (li.data ?? []) as PlayerListing[];
+    setIfChanged(friends, ((pf.data ?? []) as Profile[]).sort((a, b) => b.score - a.score));
+    setIfChanged(trades, (tr.data ?? []) as Trade[]);
+    setIfChanged(playerListings, (li.data ?? []) as PlayerListing[]);
     const map: Record<string, Pick<Profile, 'id' | 'name' | 'avatar'>> = {};
     for (const p of [...friends.value, ...((ps.data ?? []) as Profile[])]) map[p.id] = { id: p.id, name: p.name, avatar: p.avatar };
     if (me.value) map[me.value.id] = me.value;
-    sellers.value = map;
+    setIfChanged(sellers, map);
     // cards we will show: make sure their data is here
     const show = [...trades.value.flatMap((t) => [t.give_card, t.want_card]), ...playerListings.value.map((l) => l.card_id), ...friends.value.flatMap((f) => showcaseIds(f))];
     pin(show);
@@ -156,20 +159,22 @@ let lastPush = '';
 let pushTimer: ReturnType<typeof setTimeout> | undefined;
 export async function pushProfile(now = false) {
   if (online.value !== 'on' || !me.value) return;
-  const s = save.value;
-  const col: Record<string, number> = {};
-  for (const [id, o] of Object.entries(s.col)) col[id] = o.n;
-  const body = { name: s.name || me.value.name || 'Joueur', avatar: s.avatar || null, score: scoreOf(s), uniques: Object.keys(s.col).length, showcase: { ids: s.vitrine, style: s.vstyle }, col, seen_at: new Date().toISOString() };
-  const sig = JSON.stringify({ ...body, seen_at: '' });
-  if (sig === lastPush) return;
+  // the body is built when the timer fires, not on every change of the save (it walks the collection)
   const go = async () => {
+    if (online.value !== 'on' || !me.value) return;
+    const s = save.value;
+    const col: Record<string, number> = {};
+    for (const [id, o] of Object.entries(s.col)) col[id] = o.n;
+    const body = { name: s.name || me.value.name || 'Joueur', avatar: s.avatar || null, score: scoreOf(s), uniques: Object.keys(s.col).length, showcase: { ids: s.vitrine, style: s.vstyle }, col, seen_at: new Date().toISOString() };
+    const sig = JSON.stringify({ ...body, seen_at: '' });
+    if (sig === lastPush) return;
     lastPush = sig;
-    const { error } = await (await sb()).from('profiles').update(body).eq('id', me.value!.id);
+    const { error } = await (await sb()).from('profiles').update(body).eq('id', me.value.id);
     if (error) { lastPush = ''; return; }
-    me.value = { ...me.value!, ...body };
+    me.value = { ...me.value, ...body };
   };
   clearTimeout(pushTimer);
-  if (now) await go(); else pushTimer = setTimeout(() => void go(), 4000);
+  if (now) await go(); else pushTimer = setTimeout(() => void go(), 5000);
 }
 // keep the public profile in step with the collection
 save.subscribe(() => { if (online.value === 'on') void pushProfile(); });
