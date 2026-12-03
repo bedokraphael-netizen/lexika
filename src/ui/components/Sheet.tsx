@@ -4,7 +4,7 @@ import { closeSheet } from '../router';
 import { Icon } from './Icon';
 
 /** Modal sheet: slides up on phones, centred dialog on large screens. Esc / scrim / Back close it. */
-export function Sheet({ title, children, top }: { title: string; children: ComponentChildren; top: boolean }) {
+export function Sheet({ title, children, top, fade = false }: { title: string; children: ComponentChildren; top: boolean; fade?: boolean }) {
   const [closing, setClosing] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = () => { if (closing) return; setClosing(true); setTimeout(closeSheet, 230); };
@@ -30,7 +30,7 @@ export function Sheet({ title, children, top }: { title: string; children: Compo
   return (
     <>
       <div class={`scrim ${closing ? 'closing' : ''}`} onClick={close} />
-      <div ref={ref} class={`sheet ${closing ? 'closing' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
+      <div ref={ref} class={`sheet ${fade ? 'fade' : ''} ${closing ? 'closing' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div class="sheet-grip" aria-hidden="true" />
         <div class="sheet-head">
           <h2>{title}</h2>

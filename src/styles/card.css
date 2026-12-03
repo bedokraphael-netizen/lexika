@@ -148,98 +148,121 @@
 }
 @keyframes sweep { 0%, 55% { transform: translateX(-60%) rotate(8deg); } 100% { transform: translateX(60%) rotate(8deg); } }
 
-/* ---------- PEU COMMUNE: engraved frame stripes + halftone paper ---------- */
+/* ---------- PEU COMMUNE — "reverse holo": foil on the whole card body except the picture ---------- */
 .r1 .frame::before {
   content: ''; position: absolute; inset: 0; border-radius: 4.6cqw; pointer-events: none;
   background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0 0.7cqw, transparent 0.7cqw 2.2cqw);
 }
-.r1 .inner, .r2 .inner {
-  background-image: radial-gradient(circle, color-mix(in srgb, var(--tc) 32%, transparent) 0.38cqw, transparent 0.5cqw), var(--paper);
+.r1 .foil {
+  z-index: 1; mix-blend-mode: overlay; opacity: calc(0.32 + var(--hyp) * 0.45);
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.9) 0.3cqw, transparent 0.42cqw),
+    repeating-linear-gradient(115deg, #ff7aa8 0%, #ffd36e 8%, #7affc4 16%, #6ec8ff 24%, #c79bff 32%, #ff7aa8 40%);
+  background-size: 2.6cqw 2.6cqw, 300% 300%;
+  background-position: 0 0, calc(var(--mx) * 1.5) calc(var(--my) * 1.5);
+}
+.card.thumb .r1 .foil, .card.thumb.r1 .foil { opacity: 0.5; }
+
+/* ---------- RARE — "holo rare": cosmos holo inside the picture, chrome frame, title band ---------- */
+.r2 .frame { --metal: linear-gradient(135deg, #f8f9fc 0%, var(--tc) 24%, #ffffff 44%, var(--tcd) 64%, #eef1f7 82%, var(--tc) 100%); }
+.r2 .inner {
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--tc) 30%, transparent) 0.38cqw, transparent 0.5cqw), var(--paper);
   background-size: 3.2cqw 3.2cqw, auto;
 }
-
-/* ---------- RARE: chrome frame, coloured title band, holo picture ---------- */
-.r2 .frame { --metal: linear-gradient(135deg, #f8f9fc 0%, var(--tc) 24%, #ffffff 44%, var(--tcd) 64%, #eef1f7 82%, var(--tc) 100%); }
 .r2 .c-head, .r3 .c-head { background: linear-gradient(90deg, var(--tcd), var(--tc) 70%, color-mix(in srgb, var(--tc) 60%, white)); color: #fff; text-shadow: 0 0.3cqw 0 rgba(0, 0, 0, 0.3); box-shadow: inset 0 -0.3cqw 0 rgba(0,0,0,.15); margin-bottom: 1.6cqw; }
 .r2 .c-views small, .r3 .c-views small { color: rgba(255, 255, 255, 0.85); }
 .r2 .c-views b, .r3 .c-views b { color: #fff; }
 .r2 .c-art .holo, .r3 .c-art .holo, .r4 .c-art .holo, .r5 .c-art .holo {
   background:
+    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.8) 0 0.5cqw, transparent 0.9cqw),
+    radial-gradient(circle at 70% 60%, transparent 1.4cqw, rgba(255, 255, 255, 0.55) 1.5cqw 1.7cqw, transparent 1.8cqw),
     repeating-linear-gradient(110deg, #ff5f6d 0%, #ffc371 6%, #7bffb2 12%, #57c7ff 18%, #b28bff 24%, #ff5f6d 30%),
     radial-gradient(farthest-corner circle at var(--mx) var(--my), rgba(255, 255, 255, 0.7), transparent 60%);
-  background-size: 260% 260%, 100% 100%;
-  background-position: calc(var(--mx) * 1.4) calc(var(--my) * 1.1), center;
-  background-blend-mode: overlay; mix-blend-mode: color-dodge; filter: saturate(1.3);
-  opacity: calc(0.16 + var(--hyp) * 0.34);
+  background-size: 9cqw 9cqw, 13cqw 13cqw, 260% 260%, 100% 100%;
+  background-position: calc(var(--mx) * 0.3) calc(var(--my) * 0.3), calc(var(--mx) * -0.2) 0, calc(var(--mx) * 1.4) calc(var(--my) * 1.1), center;
+  background-blend-mode: screen, screen, overlay, normal; mix-blend-mode: color-dodge; filter: saturate(1.3);
+  opacity: calc(0.14 + var(--hyp) * 0.32);
 }
-.card.thumb .c-art .holo { opacity: 0.18; }
-.card.thumb:hover .c-art .holo { opacity: calc(0.16 + var(--hyp) * 0.34); }
+.card.thumb .c-art .holo { opacity: 0.16; }
+.card.thumb:hover .c-art .holo { opacity: calc(0.14 + var(--hyp) * 0.32); }
 
-/* ---------- SUPER RARE: jewel face with sunburst, white text cards, sparkle foil ---------- */
+/* ---------- ÉPIQUE — "illustration": bigger edge-to-edge picture, prismatic pastel sheen, jewel face ---------- */
 .r3 .frame { --metal: linear-gradient(135deg, #fff 0%, color-mix(in srgb, var(--tc) 70%, #b57bff) 22%, #fdf6ff 42%, var(--tcd) 60%, #ffffff 78%, color-mix(in srgb, var(--tc) 60%, #ff9be0) 100%); }
 .r3 .inner { --paper: radial-gradient(130% 90% at 50% 28%, color-mix(in srgb, var(--tc) 85%, white) 0%, var(--tc) 35%, var(--tcd) 100%); }
-.r3 .burstbg { z-index: 0; display: block; background: repeating-conic-gradient(from 0deg at 50% 30%, rgba(255, 255, 255, 0.16) 0 5deg, transparent 5deg 15deg); }
-.r3 .c-head { background: rgba(0, 0, 0, 0.22); box-shadow: none; }
-.r3 .c-art { box-shadow: 0 0 0 0.6cqw #fff, 0 0 0 1.3cqw color-mix(in srgb, var(--tc) 40%, #ffe07a), 0 0 3cqw 0.5cqw rgba(255, 255, 255, 0.45); }
-.r3 .c-text { background: rgba(255, 255, 255, 0.95); border-radius: 1.8cqw; padding: 1.4cqw 2.2cqw; margin: 2cqw 3cqw 0; box-shadow: 0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.2); }
+.r3 .burstbg { z-index: 0; display: block; background: repeating-conic-gradient(from 0deg at 50% 34%, rgba(255, 255, 255, 0.16) 0 5deg, transparent 5deg 15deg); }
+.r3 .c-head { background: rgba(0, 0, 0, 0.24); box-shadow: none; margin-bottom: 0; }
+.r3 .c-art { margin: 0; aspect-ratio: 1.22; border-radius: 0; box-shadow: 0 0.4cqw 0 rgba(255, 255, 255, 0.8), 0 -0.4cqw 0 rgba(255, 255, 255, 0.8), 0 1.4cqw 3cqw rgba(0, 0, 0, 0.35); }
+.r3 .c-strip { margin-top: -2.4cqw; }
+.r3 .c-text { background: rgba(255, 255, 255, 0.95); border-radius: 1.8cqw; padding: 1.4cqw 2.2cqw; margin: 1.6cqw 3cqw 0; box-shadow: 0 0.6cqw 1.2cqw rgba(0, 0, 0, 0.2); -webkit-line-clamp: 3; }
 .r3 .c-stats > div { background: rgba(255, 255, 255, 0.95); }
 .r3 .c-foot { color: rgba(255, 255, 255, 0.9); }
 .r3 .c-sym { color: #fff; }
-.r3 .foil, .r4 .foil, .r5 .foil {
-  z-index: 1;
-  background-image:
-    radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.95) 0 0.25cqw, transparent 0.5cqw),
-    radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.75) 0 0.2cqw, transparent 0.45cqw),
-    radial-gradient(circle at 40% 80%, rgba(255, 255, 255, 0.85) 0 0.18cqw, transparent 0.4cqw),
-    linear-gradient(115deg, transparent 20%, rgba(255, 255, 255, 0.5) 45%, transparent 70%);
-  background-size: 7cqw 7cqw, 9cqw 9cqw, 5cqw 5cqw, 300% 300%;
-  background-position: 0 0, 0 0, 0 0, calc(var(--mx) * 1.6) calc(var(--my) * 1.6);
-  mix-blend-mode: overlay; opacity: calc(0.45 + var(--hyp) * 0.45);
+.r3 .sunpillar, .r4 .sunpillar, .r5 .sunpillar { display: block; }
+.sunpillar { /* pastel prism that drifts with the light (VSTAR-like) */
+  display: none; position: absolute; inset: 0; z-index: 2; pointer-events: none; border-radius: inherit; mix-blend-mode: color-dodge;
+  background: repeating-linear-gradient(0deg, hsl(2 100% 73% / .6) 0%, hsl(53 100% 69% / .6) 7%, hsl(93 100% 69% / .6) 14%, hsl(176 100% 76% / .6) 21%, hsl(228 100% 74% / .6) 28%, hsl(283 100% 73% / .6) 35%, hsl(2 100% 73% / .6) 42%);
+  background-size: 200% 700%; background-position: 0 calc(var(--my) * 2.5);
+  opacity: calc(var(--hyp) * 0.35 + 0.05);
 }
-.card.thumb .foil { opacity: 0.4; }
+.card.thumb .sunpillar { opacity: 0.08; }
 
-/* ---------- ULTRA RARE: full-art, rainbow frame, frosted type-tinted panel ---------- */
-.r4 .frame { --metal: conic-gradient(from calc(var(--px) * 1.2deg + 120deg) at 50% 50%, #ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff, #ff8fc7); }
-.r4 .inner { --paper: #120d1f; --ink-c: #fff; --ink-c2: rgba(255, 255, 255, 0.8); }
-.r4 .c-art { position: absolute; inset: 0; margin: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; z-index: 0; }
-.r4 .c-head { background: linear-gradient(180deg, color-mix(in srgb, var(--tcd) 85%, transparent), transparent); padding-bottom: 6cqw; text-shadow: 0 0.3cqw 1cqw rgba(0, 0, 0, 0.6); }
-.r4 .c-views b { color: #fff; }
-.r4 .c-strip { margin-top: auto; }
-.r4 .c-text, .r4 .c-stats, .r4 .c-foot { background: color-mix(in srgb, var(--tcd) 55%, rgba(10, 8, 24, 0.9)); margin: 0; padding-left: 3.6cqw; padding-right: 3.6cqw; }
-.r4 .c-text { flex: none; padding-top: 1.8cqw; color: #fff; -webkit-line-clamp: 4; margin-top: 1.8cqw; }
-.r4 .c-stats { padding-top: 1cqw; }
-.r4 .c-stats > div { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 0.25cqw rgba(255,255,255,.25); }
-.r4 .c-stats b, .r4 .c-sym { color: #fff; }
-.r4 .c-stats small { color: rgba(255,255,255,.75); }
+/* shared full-art layout: Légendaire and Mythique — the picture fills the card */
+.r4 .inner, .r5 .inner { --paper: #120d1f; --ink-c: #fff; --ink-c2: rgba(255, 255, 255, 0.8); }
+.r4 .c-art, .r5 .c-art { position: absolute; inset: 0; margin: 0; aspect-ratio: auto; border-radius: 0; box-shadow: none; z-index: 0; }
+.r4 .c-head, .r5 .c-head { padding-bottom: 6cqw; text-shadow: 0 0.3cqw 1cqw rgba(0, 0, 0, 0.7); }
+.r4 .c-title, .r5 .c-title { filter: drop-shadow(0 0.25cqw 0 rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1cqw rgba(0, 0, 0, 0.9)) !important; }
+.r4 .c-views b, .r5 .c-views b { color: #fff; }
+.r4 .c-strip, .r5 .c-strip { margin-top: auto; }
+.r4 .c-text, .r4 .c-stats, .r4 .c-foot, .r5 .c-text, .r5 .c-stats, .r5 .c-foot { margin: 0; padding-left: 3.6cqw; padding-right: 3.6cqw; }
+.r4 .c-text, .r5 .c-text { flex: none; padding-top: 1.8cqw; color: #fff; -webkit-line-clamp: 3; margin-top: 1.8cqw; }
+.r4 .c-stats, .r5 .c-stats { padding-top: 1cqw; }
+.r4 .c-stats > div, .r5 .c-stats > div { background: rgba(255, 255, 255, 0.14); box-shadow: inset 0 0 0 0.25cqw rgba(255, 255, 255, 0.28); }
+.r4 .c-stats b, .r4 .c-sym, .r5 .c-stats b, .r5 .c-sym { color: #fff; }
+.r4 .c-stats small, .r5 .c-stats small { color: rgba(255, 255, 255, 0.75); }
 .r4 .sweep, .r5 .sweep { display: block; }
 
-/* ---------- LÉGENDAIRE: gold, engraved face, glitter, crown ---------- */
-.r5 .frame { --metal: linear-gradient(135deg, #a77b1d 0%, #fff1b8 18%, #c8961f 38%, #fff6d1 56%, #b5821a 76%, #ffe08a 100%); }
-.r5 .frame::before { content: ''; position: absolute; inset: 1.2cqw; border-radius: 3.6cqw; pointer-events: none; border: 0.35cqw solid rgba(120, 80, 10, 0.55); box-shadow: inset 0 0 0 0.35cqw rgba(255, 246, 200, 0.6); }
-.r5 .inner {
-  --paper:
-    repeating-radial-gradient(circle at 50% 34%, rgba(255, 214, 110, 0.1) 0 0.4cqw, transparent 0.4cqw 1.6cqw),
-    radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--tc) 30%, #3a2808) 0%, #140c03 72%);
-  --ink-c: #fff6dc; --ink-c2: rgba(255, 236, 190, 0.8);
+/* ---------- LÉGENDAIRE — gold full art (gold secret rare): gold frame, gold glitter, gold sunpillar ---------- */
+.r4 .frame { --metal: linear-gradient(135deg, #a77b1d 0%, #fff1b8 18%, #c8961f 38%, #fff6d1 56%, #b5821a 76%, #ffe08a 100%); }
+.r4 .frame::before { content: ''; position: absolute; inset: 1.2cqw; border-radius: 3.6cqw; pointer-events: none; border: 0.35cqw solid rgba(120, 80, 10, 0.55); box-shadow: inset 0 0 0 0.35cqw rgba(255, 246, 200, 0.6); }
+.r4 .c-head { background: linear-gradient(180deg, rgba(30, 18, 2, 0.94) 0%, rgba(30, 18, 2, 0.6) 60%, transparent); }
+.r4 .c-title { background: linear-gradient(180deg, #fff7d6 10%, #ffd35a 55%, #c58b16 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0.25cqw 0 rgba(0, 0, 0, 0.7)); }
+.r4 .c-type { background: radial-gradient(circle at 35% 30%, #fff6cf, #ffcf5a 50%, #a8740f); box-shadow: 0 0 0 0.5cqw #fff2c4, 0 0 2cqw rgba(255, 207, 90, 0.8); }
+.r4 .c-type svg { fill: #4a2f04; filter: none; }
+.r4 .c-strip { background: linear-gradient(90deg, #8a5d0c, #e8b23a 50%, #8a5d0c); color: #fff8e0; }
+.r4 .c-text, .r4 .c-stats, .r4 .c-foot { background: linear-gradient(180deg, rgba(40, 26, 4, 0.86), rgba(26, 16, 2, 0.94)); }
+.r4 .c-stats b, .r4 .c-sym { color: #ffd35a; }
+.r4 .sunpillar { mix-blend-mode: overlay; background: conic-gradient(from calc(var(--px) * 2deg) at 50% 50%, #fff6c8, #c58b16, #fff1b8, #8a5d0c, #ffe08a, #fff6c8); background-size: 100% 100%; opacity: calc(0.2 + var(--hyp) * 0.3); }
+.r4 .sweep::before { background: linear-gradient(100deg, transparent 42%, rgba(255, 240, 190, 0.75) 50%, transparent 58%); }
+
+/* ---------- MYTHIQUE — rainbow full art (rainbow rare): the photo is re-coloured in pastel rainbow,
+   iridescent animated frame, glitter, crown — and its own animation ---------- */
+.r5 .frame { --metal: conic-gradient(from calc(var(--px) * 1.2deg + var(--spin, 0deg)) at 50% 50%, #ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff, #ff8fc7); animation: myth-spin 6s linear infinite; }
+@property --spin { syntax: '<angle>'; inherits: true; initial-value: 0deg; }
+@keyframes myth-spin { to { --spin: 360deg; } }
+.card.thumb.r5 .frame { animation: none; }
+.r5 .c-art .img-main { filter: saturate(0.55) contrast(1.08); }
+.r5 .c-art .rainbow { /* pastel rainbow re-colouring of the picture, legible because it keeps luminance */
+  position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: color; opacity: 0.55;
+  background: linear-gradient(calc(-33deg + var(--px) * 0.6deg), #ff9ad5, #ffd59a, #b6ffb0, #9ae7ff, #c9a7ff, #ff9ad5);
+  background-size: 200% 200%; background-position: var(--mx) var(--my);
 }
-.r5 .c-type { background: radial-gradient(circle at 35% 30%, #fff6cf, #ffcf5a 50%, #a8740f); box-shadow: 0 0 0 0.5cqw #fff2c4, 0 0 2cqw rgba(255, 207, 90, 0.8); }
-.r5 .c-type svg { fill: #4a2f04; filter: none; }
-.r5 .c-title { background: linear-gradient(180deg, #fff7d6 10%, #ffd35a 55%, #c58b16 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0.25cqw 0 rgba(0, 0, 0, 0.6)); }
-.r5 .c-views b { color: #ffd35a; }
-.r5 .c-art { box-shadow: 0 0 0 0.6cqw #fff2c4, 0 0 0 1.4cqw #c8961f, 0 0 0 1.8cqw #fff1b8, 0 0 4cqw 1cqw rgba(255, 207, 90, 0.55); }
-.r5 .c-strip { background: linear-gradient(90deg, #8a5d0c, #e8b23a 50%, #8a5d0c); color: #fff8e0; }
-.r5 .c-stats > div { background: rgba(255, 207, 90, 0.14); box-shadow: inset 0 0 0 0.25cqw rgba(255, 207, 90, 0.45); }
-.r5 .c-stats b, .r5 .c-sym { color: #ffd35a; }
-.r5 .c-stats small { color: rgba(255, 236, 190, 0.8); }
-.r5 .foil {
-  background-image:
-    radial-gradient(circle at 30% 20%, rgba(255, 236, 170, 0.95) 0 0.22cqw, transparent 0.5cqw),
-    radial-gradient(circle at 80% 70%, rgba(255, 255, 255, 0.85) 0 0.2cqw, transparent 0.45cqw),
-    linear-gradient(115deg, transparent 25%, rgba(255, 220, 130, 0.55) 46%, transparent 68%);
-  background-size: 6cqw 6cqw, 8cqw 8cqw, 300% 300%;
-  background-position: 0 0, 0 0, calc(var(--mx) * 1.6) calc(var(--my) * 1.6);
+.r5 .c-head { background: linear-gradient(180deg, rgba(28, 8, 40, 0.94) 0%, rgba(28, 8, 40, 0.6) 60%, transparent); }
+.r5 .c-title { background: linear-gradient(90deg, #ffd1ee, #fff2c4, #c9ffe4, #cfe9ff, #eed6ff); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0.25cqw 0 rgba(40, 0, 50, 0.8)); }
+.r5 .c-type { background: conic-gradient(#ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff, #ff8fc7); box-shadow: 0 0 0 0.5cqw #fff, 0 0 2cqw rgba(255, 143, 220, 0.9); }
+.r5 .c-type svg { fill: #3a1040; filter: none; }
+.r5 .c-strip { background: linear-gradient(90deg, #b03c8f, #6b5cff 50%, #1aa7b0); }
+.r5 .c-text, .r5 .c-stats, .r5 .c-foot { background: linear-gradient(180deg, rgba(36, 12, 52, 0.82), rgba(18, 8, 32, 0.92)); }
+.r5 .foil { z-index: 1; mix-blend-mode: color-dodge; opacity: calc(0.25 + var(--hyp) * 0.4);
+  background-image: radial-gradient(circle at 30% 20%, #fff 0 0.22cqw, transparent 0.5cqw), radial-gradient(circle at 80% 70%, #fff 0 0.2cqw, transparent 0.45cqw), radial-gradient(circle at 55% 45%, #ffe9fb 0 0.16cqw, transparent 0.4cqw);
+  background-size: 5cqw 5cqw, 7cqw 7cqw, 3.4cqw 3.4cqw; background-position: calc(var(--mx) * 0.1) 0, 0 calc(var(--my) * 0.1), 0 0; }
+.r5 .aurora { display: block; }
+.aurora { /* exclusive Mythique animation: a slow aurora rippling over the picture */
+  display: none; position: absolute; inset: 0; z-index: 2; pointer-events: none; mix-blend-mode: screen; opacity: 0.55;
+  background: radial-gradient(60% 30% at 30% 20%, rgba(255, 140, 220, 0.45), transparent 70%), radial-gradient(50% 28% at 75% 35%, rgba(120, 230, 255, 0.4), transparent 70%), radial-gradient(70% 25% at 50% 60%, rgba(190, 255, 170, 0.28), transparent 70%);
+  animation: aurora 7s ease-in-out infinite alternate; will-change: transform;
 }
-.r5 .sweep::before { background: linear-gradient(100deg, transparent 42%, rgba(255, 240, 190, 0.7) 50%, transparent 58%); }
+@keyframes aurora { from { transform: translate3d(-4%, -2%, 0) scale(1); } to { transform: translate3d(4%, 3%, 0) scale(1.12); } }
+.card.thumb .aurora { animation: none; }
 
 /* ---------- rarity accent colour (used by glows and labels) ---------- */
 .r0 { --rc: var(--r0); } .r1 { --rc: var(--r1); } .r2 { --rc: var(--r2); } .r3 { --rc: var(--r3); } .r4 { --rc: var(--r4); } .r5 { --rc: var(--r5); }
@@ -324,11 +347,12 @@
   color: #fff; background: linear-gradient(180deg, #4e6bff, #1b2a8f); text-shadow: 0 0.25cqw 0 rgba(0, 0, 0, 0.45);
   box-shadow: 0 0 0 0.35cqw #fff, 0 0.5cqw 1cqw rgba(0, 0, 0, 0.45);
 }
-.c-logo.l4 { color: #2a0f2a; text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.6); background: linear-gradient(100deg, #ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff); }
-.c-logo.l5 { color: #3a2404; text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.6); background: linear-gradient(180deg, #fff1b8, #ffcf5a 55%, #c58b16); box-shadow: 0 0 0 0.35cqw #fff6d6, 0 0 1.6cqw rgba(255, 207, 90, 0.9); }
+.c-logo.l4 { color: #3a2404; text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.6); background: linear-gradient(180deg, #fff1b8, #ffcf5a 55%, #c58b16); box-shadow: 0 0 0 0.35cqw #fff6d6, 0 0 1.6cqw rgba(255, 207, 90, 0.9); }
+.c-logo.l5 { color: #2a0f2a; text-shadow: 0 0.2cqw 0 rgba(255, 255, 255, 0.6); background: linear-gradient(100deg, #ff8fc7, #ffd28f, #a8ffcf, #8fd6ff, #c7a2ff); box-shadow: 0 0 0 0.35cqw #fff, 0 0 1.8cqw rgba(255, 143, 220, 0.9); }
 
 /* etched texture on super rare and above (moves with the light) */
-.r3 .foil, .r4 .foil, .r5 .foil { background-image:
+/* etched lines */
+.r3 .foil, .r4 .foil { z-index: 1; mix-blend-mode: overlay; opacity: calc(0.45 + var(--hyp) * 0.45); background-image:
   repeating-linear-gradient(calc(45deg + var(--px) * 0.2deg), rgba(255, 255, 255, 0.1) 0 0.22cqw, transparent 0.22cqw 0.75cqw),
   radial-gradient(circle at 20% 30%, rgba(255, 255, 255, 0.95) 0 0.25cqw, transparent 0.5cqw),
   radial-gradient(circle at 70% 60%, rgba(255, 255, 255, 0.75) 0 0.2cqw, transparent 0.45cqw),
@@ -362,4 +386,6 @@
 .fx3d.t-histoire i { width: 1.1cqw; height: 1.1cqw; border-radius: 50%; background: #ffcf7a; box-shadow: 0 0 1.4cqw 0.5cqw #ff8a2a; }
 .fx3d.t-culture i { color: #fff8d0; }
 .fx3d.gold i { color: #ffd35a; text-shadow: 0 0 1.5cqw #ffb800; }
+.fx3d.myth i { color: #fff; text-shadow: 0 0 1.2cqw #ff8fc7, 0 0 2cqw #8fd6ff; }
+.fx3d.myth i:nth-child(3n) { filter: hue-rotate(120deg); } .fx3d.myth i:nth-child(3n+1) { filter: hue-rotate(240deg); }
 .fx3d.gold.t-sport i, .fx3d.gold.t-nature i, .fx3d.gold.t-science i, .fx3d.gold.t-lieu i, .fx3d.gold.t-histoire i { background: linear-gradient(135deg, #fff1b8, #ffcf5a 60%, #c58b16); box-shadow: 0 0 1.4cqw rgba(255, 200, 80, 0.9); }

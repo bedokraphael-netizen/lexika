@@ -118,7 +118,7 @@ export function Collection() {
               render={(id, _i, w) => {
                 const o = col[id]; const c = getCard(id);
                 return (
-                  <button class="tile" onClick={() => openSheet({ kind: 'card', id })} aria-label={`${c?.title ?? ''}, ${o.n} exemplaire${o.n > 1 ? 's' : ''}`}>
+                  <button class="tile" onClick={(e) => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); openSheet({ kind: 'card', id, rect: { x: b.x, y: b.y, w: b.width, h: b.height } }); }} aria-label={`${c?.title ?? ''}, ${o.n} exemplaire${o.n > 1 ? 's' : ''}`}>
                     <Card card={c} shiny={o.shiny > 0} px={w} tilt={finePointer} />
                     {o.n > 1 && <span class="count">×{o.n}</span>}
                     {o.locked && <span class="lock"><Icon name="lock" /></span>}

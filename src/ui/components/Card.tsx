@@ -94,12 +94,13 @@ function titleClass(t: string) { return t.length > 26 ? 'xlong' : t.length > 18 
 
 function Front({ card, shiny, px, eager, type }: { card: CardData; shiny: boolean; px: number; eager: boolean; type: CardType }) {
   const blurb = useMemo(() => cardBlurb(card.extract), [card.extract]);
-  const artWidth = card.rarity === 4 ? px : px * 0.9;
+  const artWidth = card.rarity >= 4 ? px : px * 0.9;
   return (
     <div class="frame">
       <div class="inner">
         <div class="burstbg" />
         <div class="foil" />
+        <div class="sunpillar" />
         <header class="c-head">
           <span class="c-type" title={TYPES[type].name}><svg viewBox="0 0 24 24" aria-hidden="true">{card.rarity === 5 ? CROWN : GLYPH[type]}</svg></span>
           <span class={`c-title ${titleClass(card.title)}`}>{card.title}</span>
@@ -111,9 +112,11 @@ function Front({ card, shiny, px, eager, type }: { card: CardData; shiny: boolea
         </header>
         <div class="c-art">
           <Img src={card.image} w={card.imageW} h={card.imageH} alt={card.title} width={artWidth} eager={eager}
-            frameAspect={card.rarity === 4 ? 63 / 88 : 1.46} />
+            frameAspect={card.rarity >= 4 ? 63 / 88 : card.rarity === 3 ? 1.22 : 1.46} />
+          {card.rarity === 5 && <div class="rainbow" />}
           <div class="holo" />
           <div class="cosmos" />
+          {card.rarity === 5 && <div class="aurora" />}
         </div>
         <div class="c-strip">{card.label}</div>
         <p class="c-text">{blurb}</p>

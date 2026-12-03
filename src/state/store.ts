@@ -13,8 +13,8 @@ export const FORGE_COST = 10;
 export const PACKS: PackDef[] = [
   { kind: 'classique', name: 'Classique', size: 5, price: 0, tagline: '5 cartes · tout Wikipédia', palette: { a: '#3b2a8f', b: '#0f0b2e', ink: '#8fd3ff' } },
   ...THEMES.map((t): PackDef => ({ kind: t.id, theme: t.id, name: t.name, size: 5, price: 0, tagline: `5 cartes · ${t.name}`, palette: t.palette })),
-  { kind: 'rare', name: 'Rare', size: 5, price: 300, guarantee: 3, tagline: '5 cartes · une Super rare minimum', palette: { a: '#7d2fd0', b: '#1c0b3a', ink: '#ff9be0' } },
-  { kind: 'dore', name: 'Doré', size: 6, price: 1500, guarantee: 4, tagline: '6 cartes · une Ultra rare minimum', palette: { a: '#c98a12', b: '#2a1703', ink: '#ffe7a3' } },
+  { kind: 'rare', name: 'Rare', size: 5, price: 300, guarantee: 3, tagline: '5 cartes · une Épique minimum', palette: { a: '#7d2fd0', b: '#1c0b3a', ink: '#ff9be0' } },
+  { kind: 'dore', name: 'Doré', size: 6, price: 1500, guarantee: 4, tagline: '6 cartes · une Légendaire minimum', palette: { a: '#c98a12', b: '#2a1703', ink: '#ffe7a3' } },
 ];
 
 export interface Stats { packs: number; cards: number; byR: number[]; recycled: number; forged: number; shiny: number; bids: number; won: number; sold: number; searches: number; daily: number }
@@ -233,9 +233,9 @@ export const MISSIONS: { day: string; list: [string, Probe, number][] }[] = [
   { day: 'Le marché', list: [['Ouvre 10 boosters', (s) => s.st.packs, 10], ['Pose une enchère', (s) => s.st.bids, 1], ['Recycle 5 doublons', (s) => s.st.recycled, 5]] },
   { day: 'La collection', list: [['Possède 40 cartes uniques', (s) => Object.keys(s.col).length, 40], ['Range une carte dans un dossier', (s) => Object.values(s.col).filter((o) => o.folder).length, 1], ['Mets une carte en vitrine', (s) => s.vitrine.length, 1]] },
   { day: 'La forge', list: [['Forge une carte', (s) => s.st.forged, 1], ['Obtiens une Rare', (s) => s.st.byR[2] + s.st.byR[3] + s.st.byR[4] + s.st.byR[5], 1], ['Ouvre 20 boosters', (s) => s.st.packs, 20]] },
-  { day: 'Les raretés', list: [['Obtiens une Super rare', (s) => s.st.byR[3] + s.st.byR[4] + s.st.byR[5], 1], ['Récupère ton booster du jour', (s) => s.st.daily, 1], ['Recycle 30 doublons', (s) => s.st.recycled, 30]] },
+  { day: 'Les raretés', list: [['Obtiens une Épique', (s) => s.st.byR[3] + s.st.byR[4] + s.st.byR[5], 1], ['Récupère ton booster du jour', (s) => s.st.daily, 1], ['Recycle 30 doublons', (s) => s.st.recycled, 30]] },
   { day: 'Les enchères', list: [['Remporte une enchère', (s) => s.st.won, 1], ['Possède 100 cartes uniques', (s) => Object.keys(s.col).length, 100], ['Ouvre 40 boosters', (s) => s.st.packs, 40]] },
-  { day: 'Le grand final', list: [['Obtiens une Ultra rare', (s) => s.st.byR[4] + s.st.byR[5], 1], ['Ouvre 60 boosters', (s) => s.st.packs, 60], ['Forge 3 cartes', (s) => s.st.forged, 3]] },
+  { day: 'Le grand final', list: [['Obtiens une Légendaire', (s) => s.st.byR[4] + s.st.byR[5], 1], ['Ouvre 60 boosters', (s) => s.st.packs, 60], ['Forge 3 cartes', (s) => s.st.forged, 3]] },
 ];
 export const MILESTONES: [number, string, (s: Save) => void][] = [
   [7, '3 boosters', (s) => { addReserve(s, 3); }],
@@ -264,9 +264,9 @@ export const ACHIEVEMENTS: [string, string, (s: Save) => boolean, number][] = [
   ['p250', '250 boosters', (s) => s.st.packs >= 250, 1000],
   ['u100', '100 cartes uniques', (s) => Object.keys(s.col).length >= 100, 300],
   ['u500', '500 cartes uniques', (s) => Object.keys(s.col).length >= 500, 1000],
-  ['sr', 'Première Super rare', (s) => s.st.byR[3] + s.st.byR[4] + s.st.byR[5] > 0, 150],
-  ['ur', 'Première Ultra rare', (s) => s.st.byR[4] + s.st.byR[5] > 0, 400],
-  ['l', 'Légende', (s) => s.st.byR[5] > 0, 1000],
+  ['sr', 'Première Épique', (s) => s.st.byR[3] + s.st.byR[4] + s.st.byR[5] > 0, 150],
+  ['ur', 'Première Légendaire', (s) => s.st.byR[4] + s.st.byR[5] > 0, 400],
+  ['l', 'Première Mythique', (s) => s.st.byR[5] > 0, 1000],
   ['shiny', 'Éclat brillant', (s) => s.st.shiny > 0, 300],
   ['forge', 'Forgeron', (s) => s.st.forged > 0, 150],
   ['rec', 'Recycleur', (s) => s.st.recycled >= 100, 200],

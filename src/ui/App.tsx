@@ -27,8 +27,13 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
 
 export function App() {
   const main = useRef<HTMLElement>(null);
+  const prevTab = useRef(tab.value);
   const s = save.value;
   const t = tab.value;
+  // slide screens in from the side of the tab you came from
+  const order = TABS.map((x) => x.id);
+  const dir = Math.sign(order.indexOf(t) - order.indexOf(prevTab.current));
+  useEffect(() => { prevTab.current = t; }, [t]);
 
   useEffect(() => { scrollRoot.el = main.current; }, []);
   useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [t]);
@@ -64,7 +69,7 @@ export function App() {
         <button class="icon-btn" onClick={() => openSheet({ kind: 'profile' })} aria-label="Profil"><span class="avatar">{(s.name || 'L')[0].toUpperCase()}</span></button>
       </header>
 
-      <main class="main" ref={main} id="main">
+      <main class="main" ref={main} id="main" data-dir={dir}>
         {t === 'boosters' && <Boosters />}
         {t === 'collection' && <Collection />}
         {t === 'market' && <Market />}
@@ -83,7 +88,7 @@ export function App() {
       {stack.map((sh, i) => {
         const top = i === stack.length - 1;
         switch (sh.kind) {
-          case 'card': return <CardDetail key={`c${sh.id}-${i}`} id={sh.id} top={top} />;
+          case 'card': return <CardDetail key={`c${sh.id}-${i}`} id={sh.id} top={top} rect={sh.rect} />;
           case 'missions': return <Missions key={i} top={top} />;
           case 'profile': return <Profile key={i} top={top} />;
           case 'notes': return <Notes key={i} top={top} />;

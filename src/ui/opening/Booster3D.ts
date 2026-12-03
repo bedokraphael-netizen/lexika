@@ -162,7 +162,7 @@ export class BoosterStage {
     this.canvas = document.createElement('canvas');
     this.canvas.setAttribute('aria-hidden', 'true');
     const R = (this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
-    R.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+    R.setPixelRatio(Math.min(document.documentElement.dataset.quality === 'low' ? 1.5 : 2, devicePixelRatio || 1));
     R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.outputColorSpace = THREE.SRGBColorSpace;
     this.scene.environment = studioEnv(R);
     this.camera.position.set(0, 0, 4.2);
@@ -244,7 +244,7 @@ export class BoosterStage {
     strip.add(sF, sB); pivot.add(strip); g.add(pivot);
     const cb = cardBackTexture(); const cards = new THREE.Group();
     for (let i = 0; i < def.size; i++) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.174), new THREE.MeshPhysicalMaterial({ map: cb, roughness: 0.28, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 0.35, iridescenceIOR: 1.3, envMapIntensity: 1.3, side: THREE.DoubleSide, transparent: true }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 1.174), new THREE.MeshPhysicalMaterial({ map: cb, roughness: 0.28, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, iridescence: 0.35, iridescenceIOR: 1.3, envMapIntensity: 1.3, side: THREE.DoubleSide }));
       m.position.set(0, -0.2, 0.012 - i * 0.006); cards.add(m);
     }
     cards.visible = false; g.add(cards);
@@ -331,7 +331,7 @@ export class BoosterStage {
     if (!keepPose || !o.g.visible) { o.g.position.set(0, 0, 0); o.g.rotation.set(0, 0, 0); o.g.scale.setScalar(1); }
     o.g.visible = true;
     o.mats.forEach((m) => fade(m, 1)); o.alpha = 1;
-    o.cards.position.set(0, 0, 0);
+    o.cards.position.set(0, 0, 0); o.cards.rotation.set(0, 0, 0);
     o.cards.children.forEach((m, i) => { m.position.set(0, -0.2, 0.012 - i * 0.006); m.rotation.set(0, 0, 0); });
     this.deform(o, 0); this.lastTear = 0; this.vyaw = 0;
     if (!keepPose) this.yaw = 0;
@@ -468,16 +468,19 @@ export class BoosterStage {
           this.emergeT = Math.min(1, this.emergeT + dt * 0.62); const e = this.emergeT;
           const rise = ease(e / 0.32), fan = sm((e - 0.24) / 0.3) * (1 - sm((e - 0.62) / 0.3)), come = sm((e - 0.6) / 0.4);
           const n = o.cards.children.length;
+          // every card stays parallel to the others (they only turn in their own plane) and keeps
+          // its place in the stack (first card in front), so they can never cut through each other
           o.cards.children.forEach((m, i) => {
-            const th = (i - (n - 1) / 2) * 0.34;
-            const wob = Math.sin(t * 2 + i) * 0.03 * fan;
+            const th = (i - (n - 1) / 2) * 0.3;
             m.position.x = Math.sin(th) * 0.95 * fan;
-            m.position.y = -0.2 + rise * 0.95 + (Math.cos(th) - 1) * 0.5 * fan - come * 0.75 + wob;
-            m.position.z = 0.012 - i * 0.006 + fan * (0.25 + Math.abs(th) * -0.15) + come * 1.15;
-            m.rotation.z = -th * 0.85 * fan + (i - 2) * 0.012 * (1 - fan) * (1 - come);
-            m.rotation.y = th * 0.55 * fan + Math.sin(t * 1.6 + i) * 0.12 * fan;
-            m.rotation.x = -0.15 * fan;
+            m.position.y = -0.2 + rise * 0.95 + (Math.cos(th) - 1) * 0.55 * fan - come * 0.75 + Math.sin(t * 2 + i) * 0.02 * fan;
+            m.position.z = 0.012 - i * (0.006 + 0.03 * fan) + fan * 0.3 + come * 1.15;
+            m.rotation.z = -th * 0.85 * fan;
+            m.rotation.x = 0; m.rotation.y = 0;
+            m.renderOrder = 10 + (n - i);
           });
+          o.cards.rotation.y = Math.sin(t * 1.3) * 0.22 * fan;
+          o.cards.rotation.x = -0.12 * fan;
           o.g.position.y = -come * 1.6 - fan * 0.15;
           o.cards.position.y = come * 1.6 + fan * 0.15;
           o.alpha = 1 - sm((e - 0.3) / 0.35);

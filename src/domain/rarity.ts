@@ -1,9 +1,9 @@
 import type { Rarity } from './types';
 
-export const RARITY_NAMES = ['Commune', 'Peu commune', 'Rare', 'Super rare', 'Ultra rare', 'Légendaire'] as const;
-export const RARITY_SHORT = ['C', 'PC', 'R', 'SR', 'UR', 'L'] as const;
+export const RARITY_NAMES = ['Commune', 'Peu commune', 'Rare', 'Épique', 'Légendaire', 'Mythique'] as const;
+export const RARITY_SHORT = ['C', 'PC', 'R', 'É', 'L', 'M'] as const;
 /** Accent colours used for glows, chips and labels. */
-export const RARITY_COLORS = ['#b8c0cc', '#5fd6a4', '#5aa9ff', '#b57bff', '#ff6fb5', '#ffcf5a'] as const;
+export const RARITY_COLORS = ['#b8c0cc', '#5fd6a4', '#5aa9ff', '#b57bff', '#ffcf5a', '#ff7ad9'] as const;
 /** Drop rate per card slot, in percent (sums to 100). */
 export const DROP_RATES = [62, 24, 9.5, 3.4, 0.9, 0.2] as const;
 /** Lower bound of 60-day page views for each tier. */

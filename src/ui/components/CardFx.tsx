@@ -156,9 +156,10 @@ const FX: Record<CardType, Fx> = {
 };
 
 export function CardFx({ type, rarity, color, dark }: { type: CardType; rarity: number; color: string; dark: string }) {
-  if (rarity < 2 || rarity === 4) return rarity === 4 ? <FullArtFx type={type} color={color} dark={dark} /> : null;
+  if (rarity < 2) return null;
+  if (rarity === 5) return <FullArtFx type={type} color={color} dark={dark} />;
   const lv = rarity === 2 ? 1 : rarity === 3 ? 2 : 3;
-  const gold = rarity === 5;
+  const gold = rarity === 4;
   const c = gold ? { a: '#ffd35a', b: '#c58b16', w: '#fff6d6' } : { a: color, b: dark, w: '#ffffff' };
   return (
     <svg class={`cfx lv${lv}`} viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -171,7 +172,7 @@ export function CardFx({ type, rarity, color, dark }: { type: CardType; rarity: 
   );
 }
 
-/** Full-art (Ultra rare) cards get the level-3 effects of their type, framed around the whole card. */
+/** Mythique cards get the level-3 effects of their type, in white light over the rainbow art. */
 function FullArtFx({ type, color, dark }: { type: CardType; color: string; dark: string }) {
   return (
     <svg class="cfx lv3 full" viewBox={`0 0 100 ${H}`} preserveAspectRatio="none" aria-hidden="true">
@@ -190,7 +191,7 @@ export function Fx3D({ type, rarity }: { type: CardType; rarity: number }) {
   if (rarity < 3) return null;
   const n = rarity === 3 ? 7 : rarity === 4 ? 11 : 15;
   return (
-    <div class={`fx3d t-${type} ${rarity === 5 ? 'gold' : ''}`} aria-hidden="true">
+    <div class={`fx3d t-${type} ${rarity === 4 ? 'gold' : rarity === 5 ? 'myth' : ''}`} aria-hidden="true">
       {Array.from({ length: n }, (_, i) => {
         const x = (i * 61.8) % 100, y = (i * 37.3 + 11) % 100;
         return <i style={{ left: `${x}%`, top: `${y}%`, '--d': `${4 + (i % 5)}s`, '--dl': `${-(i * 0.7)}s`, '--z': `${30 + (i % 4) * 16}px`, '--r': `${(i * 47) % 360}deg` }}>{PARTICLE[type] && (type !== 'savoir' ? PARTICLE[type] : 'ABCDEFGHIJ'[i % 10])}</i>;

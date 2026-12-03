@@ -261,8 +261,8 @@ const STYLE: Record<string, Omit<PackStyle, 'motif' | 'glyph'>> = {
   monde: { shape: 'hex', tagline: 'PAYS, VILLES ET MERVEILLES', foil: { metalness: 0.7, iridescence: 0.35, roughness: 0.9, clearcoat: 1 } },
   jeux: { shape: 'pixel', tagline: 'CONSOLES, HÉROS ET CLASSIQUES', foil: { metalness: 0.75, iridescence: 1, roughness: 0.8, clearcoat: 1 } },
   gastronomie: { shape: 'ticket', tagline: 'PLATS, VINS ET GRANDES TABLES', foil: { metalness: 0.4, iridescence: 0.15, roughness: 1, clearcoat: 0.8 } },
-  rare: { shape: 'hex', tagline: 'UNE SUPER RARE MINIMUM', foil: { metalness: 0.85, iridescence: 1, roughness: 0.75, clearcoat: 1 } },
-  dore: { shape: 'shield', tagline: 'UNE ULTRA RARE MINIMUM', foil: { metalness: 1, iridescence: 0.15, roughness: 0.7, clearcoat: 1 } },
+  rare: { shape: 'hex', tagline: 'UNE ÉPIQUE MINIMUM', foil: { metalness: 0.85, iridescence: 1, roughness: 0.75, clearcoat: 1 } },
+  dore: { shape: 'shield', tagline: 'UNE LÉGENDAIRE MINIMUM', foil: { metalness: 1, iridescence: 0.15, roughness: 0.7, clearcoat: 1 } },
 };
 
 export function packStyle(kind: string): PackStyle {
@@ -378,8 +378,8 @@ export function drawBack(g: G, def: PackDef, crimpTop: number, crimpBot: number)
   g.font = `900 38px ${FONT_UI}`; g.fillStyle = ink; g.fillText(`Booster ${def.name}`, 140, TY * 0.2 + 175);
   g.fillStyle = 'rgba(255,255,255,.92)'; g.font = `700 34px ${FONT_UI}`;
   ['Chaque carte est un vrai article', 'de Wikipédia, avec sa photo et', 'sa première phrase.', '', 'Plus un article est lu,', 'plus la carte est rare.'].forEach((l, i) => g.fillText(l, 140, TY * 0.2 + 260 + i * 50));
-  const RN = ['Commune', 'Peu commune', 'Rare', 'Super rare', 'Ultra rare', 'Légendaire'];
-  const RC = ['#b8c0cc', '#5fd6a4', '#5aa9ff', '#b57bff', '#ff6fb5', '#ffcf5a'];
+  const RN = ['Commune', 'Peu commune', 'Rare', 'Épique', 'Légendaire', 'Mythique'];
+  const RC = ['#b8c0cc', '#5fd6a4', '#5aa9ff', '#b57bff', '#ffcf5a', '#ff7ad9'];
   RN.forEach((n, i) => {
     const y = TY * 0.2 + 610 + i * 50;
     g.save(); g.translate(158, y - 12); g.rotate(Math.PI / 4); g.fillStyle = RC[i]; g.fillRect(-11, -11, 22, 22); g.restore();

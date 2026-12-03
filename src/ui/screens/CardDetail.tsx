@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { RARITY_COLORS, RARITY_NAMES, RECYCLE_VALUE, formatViews } from '../../domain/rarity';
 import { recycle, save, setOwned, toast, toggleVitrine } from '../../state/store';
 import { MARKET_VALUE, listCard } from '../../state/market';
@@ -11,13 +11,25 @@ import { closeSheet } from '../router';
 
 const date = (t: number) => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 
-export function CardDetail({ id, top }: { id: number; top: boolean }) {
+export function CardDetail({ id, top, rect }: { id: number; top: boolean; rect?: { x: number; y: number; w: number; h: number } }) {
   const card = useCard(id);
   const s = save.value;
   const o = s.col[id];
-  const [flipped, setFlipped] = useState(true);
+  // from the collection the card flies out of its tile (face up); from elsewhere it turns over
+  const [flipped, setFlipped] = useState(!rect);
   const [price, setPrice] = useState('');
-  useEffect(() => { const t = setTimeout(() => setFlipped(false), 180); return () => clearTimeout(t); }, [id]);
+  const hero = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (rect) return; const t = setTimeout(() => setFlipped(false), 180); return () => clearTimeout(t); }, [id]);
+  useLayoutEffect(() => {
+    const el = hero.current; if (!rect || !el || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const b = el.getBoundingClientRect();
+    const dx = rect.x + rect.w / 2 - (b.x + b.width / 2), dy = rect.y + rect.h / 2 - (b.y + b.height / 2), s = rect.w / b.width;
+    el.animate([
+      { transform: `translate(${dx}px, ${dy}px) scale(${s})` },
+      { transform: `translate(${dx * 0.3}px, ${dy * 0.3}px) scale(${0.6 + s * 0.4}) rotateY(-14deg)`, offset: 0.55 },
+      { transform: 'none' },
+    ], { duration: 560, easing: 'cubic-bezier(.2,.85,.25,1)' });
+  }, []);
 
   const share = async () => {
     if (!card) return;
@@ -52,8 +64,8 @@ export function CardDetail({ id, top }: { id: number; top: boolean }) {
   const sales = s.market.sales[id] ?? [];
 
   return (
-    <Sheet title={card?.title ?? 'Carte'} top={top}>
-      <div class="detail-card">
+    <Sheet title={card?.title ?? 'Carte'} top={top} fade={!!rect}>
+      <div class="detail-card" ref={hero} style="perspective:1000px">
         <button style="display:block;width:100%" onClick={() => setFlipped(!flipped)} aria-label={flipped ? 'Voir le recto' : 'Voir le verso'}>
           <Card card={card} shiny={(o?.shiny ?? 0) > 0} variant="full" tilt idle flipped={flipped} glow={(card?.rarity ?? 0) >= 3} px={340} eager />
         </button>
